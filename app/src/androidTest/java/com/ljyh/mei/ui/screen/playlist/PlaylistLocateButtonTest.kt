@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -32,10 +31,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ljyh.mei.R
 import com.ljyh.mei.source.api.ProviderIds
 import com.ljyh.mei.source.api.TrackRef
-import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerSearchBounds
 import com.ljyh.mei.ui.screen.playlist.component.LocalPlaylistLocateHost
 import com.ljyh.mei.ui.screen.playlist.component.LocalPlaylistLocateOwner
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistLocateButton
+import com.ljyh.mei.ui.navigation.playlistLocatorEndMargin
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistLocateChromeLayer
 import com.ljyh.mei.ui.screen.playlist.component.PlaylistLocateHostState
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
@@ -80,7 +79,7 @@ class PlaylistLocateButtonTest {
     fun switchingTracksKeepsRegistrationVisibilityAndTargetStableWithoutFlicker() {
         val host = PlaylistLocateHostState().apply { activeEntryKey = "playlist-route" }
         val currentTrack = mutableStateOf(TrackRef(ProviderIds.NETEASE, "10"))
-        val searchBounds = mutableStateOf<Rect?>(Rect(16f, 0f, 280f, 48f))
+        val compact = mutableStateOf(0f)
         val locatedTracks = mutableListOf<TrackRef>()
         compose.setContent {
             val listState = rememberLazyListState()
@@ -104,9 +103,8 @@ class PlaylistLocateButtonTest {
                     CompositionLocalProvider(
                         LocalPlaylistLocateHost provides host,
                         LocalPlaylistLocateOwner provides "playlist-route",
-                        LocalMiniPlayerSearchBounds provides searchBounds,
                     ) {
-                        Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().testTag("locator-host")) {
                             PlaylistLocateButton(
                                 listState = listState,
                                 track = track,
@@ -118,7 +116,11 @@ class PlaylistLocateButtonTest {
                                     track.trackId.toInt()
                                 },
                             )
-                            PlaylistLocateChromeLayer(host, bottomPadding = { 0.dp })
+                            PlaylistLocateChromeLayer(
+                                host,
+                                bottomPadding = { 112.dp - 32.dp * compact.value },
+                                endMargin = { playlistLocatorEndMargin(20.dp, 58.dp, false, compact.value) },
+                            )
                         }
                     }
                 },
@@ -130,7 +132,15 @@ class PlaylistLocateButtonTest {
         locateButton().assertIsDisplayed()
         val initialRegistration = requireNotNull(host.registration)
         val initialRight = locateButton().fetchSemanticsNode().boundsInWindow.right
-        assertEquals(280f, initialRight, 2f)
+        val hostRight = compose.onNodeWithTag("locator-host").fetchSemanticsNode().boundsInWindow.right
+        val initialTop = locateButton().fetchSemanticsNode().boundsInWindow.top
+        assertEquals(hostRight - with(compose.density) { 20.dp.toPx() }, initialRight, 1f)
+        for (progress in listOf(0.5f, 1f, 0.5f, 0f)) {
+            compose.runOnIdle { compact.value = progress }
+            val bounds = locateButton().fetchSemanticsNode().boundsInWindow
+            assertEquals(hostRight - with(compose.density) { (20.dp + 7.dp * progress).toPx() }, bounds.right, 1f)
+            assertEquals(initialTop + with(compose.density) { (32.dp * progress).toPx() }, bounds.top, 1f)
+        }
 
         // Switching tracks while visible must keep the exact same registration and horizontal placement.
         compose.runOnIdle { currentTrack.value = TrackRef(ProviderIds.NETEASE, "67") }

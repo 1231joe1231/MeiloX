@@ -15,6 +15,19 @@ import org.junit.Test
 
 class MeloXNavigationTest {
     @Test
+    fun locatorFollowsSearchRestingEdgesWithoutSpringOvershoot() {
+        fun margin(progress: Float, merged: Boolean = false, height: Int = 58) =
+            playlistLocatorEndMargin(20.dp, height.dp, merged, progress)
+
+        assertEquals(20.dp, margin(-0.02f))
+        assertEquals(23.5.dp, margin(0.5f))
+        assertEquals(27.dp, margin(1.02f))
+        assertEquals(24.dp, margin(0f, merged = true))
+        assertEquals(27.dp, margin(1f, merged = true))
+        assertEquals(20.dp, margin(0.5f, height = 44))
+    }
+
+    @Test
     fun largeNearSquareWindowsUseTabletLayoutInBothOrientations() {
         for ((width, height) in listOf(711 to 770, 770 to 711, 600 to 600, 600 to 750, 1280 to 800)) {
             val window = DeviceInfo(width, height)

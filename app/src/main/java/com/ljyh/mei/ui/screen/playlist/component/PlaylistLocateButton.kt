@@ -24,8 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -42,7 +42,6 @@ import com.ljyh.mei.R
 import com.ljyh.mei.source.api.TrackRef
 import com.ljyh.mei.ui.component.MeiloXProgressIndicator
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerVerticalOffset
-import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerSearchBounds
 import io.github.neoruaa.glasmio.glass.GlassSurfaceStyle
 import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
 import io.github.neoruaa.glasmio.icons.SfIcon
@@ -193,12 +192,14 @@ internal fun PlaylistLocateButton(
 internal fun PlaylistLocateChromeLayer(
     host: PlaylistLocateHostState,
     bottomPadding: () -> Dp,
+    endMargin: () -> Dp,
     topBarMode: Boolean = false,
 ) {
     host.registration?.let { registration ->
         PlaylistLocateButtonChrome(
             registration = registration,
             modifier = registration.modifier,
+            endMargin = endMargin,
             bottomPadding = bottomPadding,
             navigationVisible = host.navigationVisible && !topBarMode,
         )
@@ -210,30 +211,17 @@ private fun PlaylistLocateButtonChrome(
     registration: PlaylistLocateRegistration,
     modifier: Modifier,
     bottomPadding: () -> Dp = { 0.dp },
+    endMargin: () -> Dp = { 0.dp },
     navigationVisible: Boolean,
 ) {
     val miniPlayerVerticalOffset = LocalMiniPlayerVerticalOffset.current
-    val searchBoundsState = LocalMiniPlayerSearchBounds.current
 
     AnimatedVisibility(
         visible = navigationVisible && registration.shouldShow,
         enter = EnterTransition.None,
         exit = ExitTransition.None,
         modifier = modifier
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                layout(placeable.width, placeable.height) {
-                    val searchBounds = searchBoundsState?.value
-                    val rightInWindow = coordinates?.localToWindow(Offset(placeable.width.toFloat(), 0f))?.x
-                    val x = if (searchBounds != null && rightInWindow != null) {
-                        (searchBounds.right - rightInWindow).roundToInt()
-                    } else {
-                        0
-                    }
-                    val y = (miniPlayerVerticalOffset() - bottomPadding()).toPx().roundToInt()
-                    placeable.place(x, y)
-                }
-            }
+            .offset { IntOffset(-endMargin().roundToPx(), (miniPlayerVerticalOffset() - bottomPadding()).roundToPx()) }
             .zIndex(0f),
     ) {
         val actionProgress = transition.animateFloat(

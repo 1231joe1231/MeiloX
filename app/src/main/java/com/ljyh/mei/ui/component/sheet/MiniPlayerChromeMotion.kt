@@ -16,7 +16,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.util.lerp
 import io.github.neoruaa.glasmio.scaffold.GlasmioBottomSheetState
 import io.github.neoruaa.glasmio.ui.CompactBottomControlSize
@@ -173,7 +172,6 @@ internal val LocalMiniPlayerAccessoryLayout = staticCompositionLocalOf<MiniPlaye
 internal val LocalMiniPlayerChromeMotion = staticCompositionLocalOf<MiniPlayerChromeMotion?> { null }
 
 internal val LocalMiniPlayerVerticalOffset = staticCompositionLocalOf<() -> Dp> { { 0.dp } }
-internal val LocalMiniPlayerSearchBounds = staticCompositionLocalOf<State<Rect?>?> { null }
 
 internal data class MiniPlayerChromeHint(
     val progress: State<Float>,

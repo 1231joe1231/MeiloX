@@ -168,13 +168,13 @@ import com.ljyh.mei.ui.navigation.horizontalBottomBarDimensions
 import com.ljyh.mei.ui.navigation.searchToolbarSurfaceHeight
 import com.ljyh.mei.ui.navigation.rememberMeiloXNavigationScrollState
 import com.ljyh.mei.ui.navigation.bottomChromeReservation
+import com.ljyh.mei.ui.navigation.playlistLocatorEndMargin
 import com.ljyh.mei.ui.navigation.allowsBottomNavigation
 import com.ljyh.mei.ui.navigation.navigationRoute
 import com.ljyh.mei.ui.component.sheet.playerSheetSpring
 import com.ljyh.mei.ui.navigation.navigationTab
 import com.ljyh.mei.ui.navigation.usesTabMotion
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeMotion
-import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerSearchBounds
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerVerticalOffset
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeHint
 import com.ljyh.mei.ui.component.sheet.MiniPlayerChromeHint
@@ -1513,7 +1513,14 @@ class MainActivity : ComponentActivity() {
                                             verticalTravel = miniPlayerVerticalTravel,
                                             accessoryLayout = accessoryLayout,
                                             searchVerticalOffset = searchMiniPlayerOffset,
-                                            searchBoundsState = adaptiveNavigation.tabBarBounds,
+                                            locatorEndMargin = {
+                                                playlistLocatorEndMargin(
+                                                    bottomNavigationHorizontalMargin,
+                                                    bottomNavigationSurfaceHeight,
+                                                    mergeNavigationSearch,
+                                                    compactNavigationProgress.value,
+                                                )
+                                            },
                                             locatorBottomPadding = locatorBottomPadding,
                                             playlistLocateHost = playlistLocateHost,
                                             topBarMode = topBarMode,
@@ -1793,7 +1800,6 @@ class MainActivity : ComponentActivity() {
                                         }
                                         CompositionLocalProvider(
                                             LocalMiniPlayerChromeMotion provides miniPlayerChromeMotion,
-                                            LocalMiniPlayerSearchBounds provides adaptiveNavigation.tabBarBounds,
                                             LocalMiniPlayerVerticalOffset provides pageMiniPlayerVerticalOffset,
                                             LocalPlaylistLocateHost provides playlistLocateHost,
                                             LocalLibrarySharePresenter provides librarySharePresenter,
@@ -2229,7 +2235,7 @@ private fun BoxScope.AnimatedMiniPlayerLayer(
     verticalTravel: Dp,
     accessoryLayout: MiniPlayerAccessoryLayout?,
     searchVerticalOffset: () -> Dp,
-    searchBoundsState: State<androidx.compose.ui.geometry.Rect?>,
+    locatorEndMargin: () -> Dp,
     locatorBottomPadding: () -> Dp,
     playlistLocateHost: PlaylistLocateHostState,
     topBarMode: Boolean,
@@ -2261,10 +2267,9 @@ private fun BoxScope.AnimatedMiniPlayerLayer(
     ) {
         CompositionLocalProvider(
             LocalGlassBackdrop provides backdrop,
-            LocalMiniPlayerSearchBounds provides searchBoundsState,
             LocalMiniPlayerVerticalOffset provides miniPlayerVerticalOffset,
         ) {
-            PlaylistLocateChromeLayer(playlistLocateHost, locatorBottomPadding, topBarMode)
+            PlaylistLocateChromeLayer(playlistLocateHost, locatorBottomPadding, locatorEndMargin, topBarMode)
         }
     }
     Box(

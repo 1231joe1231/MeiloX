@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.ljyh.mei.constants.NavigationBarBottomMargin
 import io.github.neoruaa.glasmio.ui.CompactBottomControlSize
 import kotlinx.coroutines.flow.collectLatest
@@ -316,6 +317,18 @@ internal fun nativeNavigationSpring(response: Float) = spring<Float>(
     stiffness = ((2.0 * PI / response) * (2.0 * PI / response)).toFloat(),
     visibilityThreshold = .0001f,
 )
+
+// Interpolate resting search edges only. Window bounds also include the transient scroll hint scale.
+internal fun playlistLocatorEndMargin(
+    barMargin: Dp,
+    barHeight: Dp,
+    mergedSearch: Boolean,
+    compactProgress: Float,
+): Dp {
+    val expandedInset = if (mergedSearch) 4.dp else 0.dp // Glasmio NavigationBarContentInset
+    val compactInset = (barHeight - CompactBottomControlSize) / 2
+    return barMargin + lerp(expandedInset, compactInset, compactProgress.coerceIn(0f, 1f))
+}
 
 /** One of the two resting heights above the floating controls' bottom margin. */
 internal fun bottomChromeReservation(
