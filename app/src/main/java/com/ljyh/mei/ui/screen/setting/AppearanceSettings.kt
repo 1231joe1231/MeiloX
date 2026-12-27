@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -391,8 +392,8 @@ private fun AppearanceBottomFloatingSpacing(savedSpacing: Int, setSpacing: (Int)
     }
 }
 
-internal val LocalUpdateGlassDiffusion = staticCompositionLocalOf<(Float, Boolean) -> Unit> {
-    { _, _ -> }
+internal val LocalUpdateGlassDiffusion = staticCompositionLocalOf<(Float) -> Unit> {
+    {}
 }
 
 @Composable
@@ -403,6 +404,7 @@ fun LiquidGlassSettings() {
     val (glassHdrEffects, setGlassHdrEffects) = rememberPreference(GlassHdrEffectsKey, false)
     val (reduceTransparency, setReduceTransparency) = rememberPreference(ReduceTransparencyKey, false)
     val appearance = LocalGlassAppearance.current
+    val previewDiffusion = remember(appearance.glassDiffusion) { mutableFloatStateOf(appearance.glassDiffusion) }
     val updateGlassDiffusion = LocalUpdateGlassDiffusion.current
 
     MeiloXPinnedListPage(
@@ -410,17 +412,7 @@ fun LiquidGlassSettings() {
         onNavigateBack = navController::navigateUp,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { LiquidGlassPreviewCard() }
-        item {
-            SettingsGroupedList {
-                LiquidGlassDiffusionSliderRow(
-                    value = appearance.resolvedGlassDiffusion,
-                    onValueChange = { updateGlassDiffusion(it, false) },
-                    onCommit = { updateGlassDiffusion(it, true) },
-                    enabled = appearance.usesRefraction,
-                )
-            }
-        }
+        liquidGlassControls(appearance, previewDiffusion, updateGlassDiffusion)
         item {
             SettingsGroupedList {
                 AppearanceToggle(

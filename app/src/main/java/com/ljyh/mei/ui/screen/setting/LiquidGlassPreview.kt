@@ -1,7 +1,5 @@
 package com.ljyh.mei.ui.screen.setting
 
-import com.ljyh.mei.R
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
@@ -9,20 +7,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.keyframesWithSpline
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -32,16 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -49,47 +40,28 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastRoundToInt
+import com.ljyh.mei.R
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
-import io.github.neoruaa.glasmio.glass.render.backdrops.emptyBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
-import io.github.neoruaa.glasmio.glass.render.drawPlainBackdrop
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.*
 import io.github.neoruaa.glasmio.ui.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.cbrt
 import kotlin.math.roundToInt
 
@@ -152,13 +124,48 @@ private class PreviewOverscroll(
     }
 }
 
-private fun snapGlassDiffusionDetent(value: Float): Float {
-    val clamped = normalizeGlassDiffusion(value)
-    return if (abs(clamped - DefaultGlassDiffusion) < 0.02f) DefaultGlassDiffusion else clamped
+internal const val LiquidGlassClearSymbol = "capsule.on.rectangle.liquid.glass"
+
+internal fun LazyListScope.liquidGlassControls(
+    appearance: GlassAppearance,
+    previewDiffusion: MutableFloatState,
+    onGlassDiffusion: (Float) -> Unit,
+) {
+    item {
+        CompositionLocalProvider(LocalGlassAppearance provides appearance.copy(glassDiffusion = previewDiffusion.floatValue)) {
+            LiquidGlassPreviewCard()
+        }
+    }
+    item {
+        GlasmioCard(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+                val track = remember {
+                    GlasmioSliderTrackConfiguration(numberOfTicks = 3, allowsTickValuesOnly = false)
+                }
+                GlasmioSlider(
+                    value = previewDiffusion.floatValue,
+                    onValueChange = { previewDiffusion.floatValue = it },
+                    onValueChangeFinished = { onGlassDiffusion(previewDiffusion.floatValue) },
+                    modifier = Modifier.fillMaxWidth().testTag("liquid-glass-diffusion-slider")
+                        .semantics { contentDescription = "Liquid Glass Diffusion" },
+                    enabled = !appearance.reduceTransparency,
+                    trackConfiguration = track,
+                    minimumValueContent = {
+                        SfIcon(LiquidGlassClearSymbol, null, size = 22.dp,
+                            tint = LocalGlassColors.current.secondaryContent, weight = FontWeight.Medium)
+                    },
+                    maximumValueContent = {
+                        SfIcon("capsule.on.rectangle.fill", null, size = 22.dp,
+                            tint = LocalGlassColors.current.secondaryContent, weight = FontWeight.Medium)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
-internal fun LiquidGlassPreviewCard() {
+private fun LiquidGlassPreviewCard() {
     val colors = LocalGlassColors.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -442,7 +449,7 @@ internal fun LiquidGlassPreviewCard() {
                         playEntrance = oakRidgeUnlocked,
                         cursorVisible = cursorVisible,
                         contentColor = LocalGlassContentColor.current ?: colors.content,
-                        modifier = Modifier.padding(start = 11.dp, end = 10.dp),
+                        modifier = Modifier.padding(horizontal = GlasmioFloatingSearchFieldPadding),
                     )
                 }
             }
@@ -500,14 +507,7 @@ private fun OakRidgeRevealField(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SfIcon(
-            "magnifyingglass", null,
-            modifier = Modifier.width(20.dp),
-            size = 16.dp,
-            tint = contentColor,
-            weight = FontWeight.Medium,
-        )
-        Spacer(Modifier.width(4.dp))
+        GlasmioFloatingSearchFieldIcon(contentColor)
         if (revealedCount <= 0) {
             Text(
                 text = "Search",
@@ -610,292 +610,4 @@ private fun OakRidgeCursor(visible: Boolean) {
             .clip(Capsule())
             .background(LocalGlassColors.current.accent),
     )
-}
-
-internal const val LiquidGlassClearSymbol = "capsule.on.rectangle.liquid.glass"
-
-@Composable
-internal fun LiquidGlassDiffusionSliderRow(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onCommit: (Float) -> Unit,
-    enabled: Boolean,
-) {
-    val iconSize = 22.dp
-    val rowHeight = 52.dp
-    val iconInset = (rowHeight - iconSize) / 2
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .height(rowHeight)
-            .padding(horizontal = iconInset),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LiquidGlassDiffusionEndpoint(
-            symbol = LiquidGlassClearSymbol,
-            description = "Clear",
-            size = iconSize,
-            enabled = enabled,
-            onClick = { onCommit(0f) },
-        )
-        LiquidGlassDiffusionSlider(
-            value = value,
-            onValueChange = onValueChange,
-            onCommit = onCommit,
-            enabled = enabled,
-            modifier = Modifier.weight(1f).fillMaxHeight().testTag("liquid-glass-diffusion-slider"),
-        )
-        LiquidGlassDiffusionEndpoint(
-            symbol = "capsule.on.rectangle.fill",
-            description = "Tinted",
-            size = iconSize,
-            enabled = enabled,
-            onClick = { onCommit(1f) },
-        )
-    }
-}
-
-@Composable
-private fun LiquidGlassDiffusionEndpoint(
-    symbol: String,
-    description: String,
-    size: Dp,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val viewConfiguration = LocalViewConfiguration.current
-    val iconViewConfiguration = remember(viewConfiguration, size) {
-        object : ViewConfiguration by viewConfiguration {
-            override val minimumTouchTargetSize = DpSize(size, size)
-        }
-    }
-    CompositionLocalProvider(LocalViewConfiguration provides iconViewConfiguration) {
-        SfIcon(
-            systemName = symbol,
-            contentDescription = description,
-            modifier = Modifier.clickable(
-                interactionSource = null,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-            tint = LocalGlassColors.current.secondaryContent,
-            size = size,
-            weight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun LiquidGlassDiffusionSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onCommit: (Float) -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalGlassColors.current
-    val appearance = LocalGlassAppearance.current
-    val light = !colors.isDark
-    val track = (if (light) {
-        Color(0xFF787878).copy(alpha = 0.20f)
-    } else {
-        Color(0xFF787880).copy(alpha = 0.36f)
-    }).let {
-        if (appearance.reduceTransparency) it.compositeOver(colors.elevatedBackground) else it
-    }
-    val trackBackdrop = rememberLayerBackdrop()
-    val currentEnabled by rememberUpdatedState(enabled)
-    val currentValue by rememberUpdatedState(normalizeGlassDiffusion(value))
-    val currentOnValueChange by rememberUpdatedState(onValueChange)
-    var dragValue by remember(enabled) { mutableFloatStateOf(currentValue) }
-    var dragging by remember(enabled) { mutableStateOf(false) }
-    val displayedValue = if (dragging) dragValue else currentValue
-    val updateValue by rememberUpdatedState<(Float) -> Unit> { next ->
-        val target = snapGlassDiffusionDetent(next)
-        val previous = if (dragging) dragValue else currentValue
-        if (dragging) dragValue = target
-        if (target != previous) {
-            if (dragging) currentOnValueChange(target) else onCommit(target)
-        }
-    }
-
-    BoxWithConstraints(
-        modifier
-            .swipeBackExcluded(enabled)
-            .fillMaxWidth()
-            .progressSemantics(displayedValue, 0f..1f)
-            .semantics {
-                if (!enabled) disabled()
-                setProgress { requested ->
-                    if (!enabled || !requested.isFinite()) false else {
-                        val target = normalizeGlassDiffusion(requested)
-                        if (target == displayedValue) false else {
-                            updateValue(target)
-                            true
-                        }
-                    }
-                }
-            }
-            .onKeyEvent { event ->
-                if (!currentEnabled || event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                val next = when (event.key) {
-                    Key.DirectionLeft -> (displayedValue - 0.05f).coerceIn(0f, 1f)
-                    Key.DirectionRight -> (displayedValue + 0.05f).coerceIn(0f, 1f)
-                    Key.MoveHome -> 0f
-                    Key.MoveEnd -> 1f
-                    else -> return@onKeyEvent false
-                }
-                if (next == displayedValue) false else {
-                    onCommit(next)
-                    true
-                }
-            },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        val density = LocalDensity.current
-        val trackWidth = constraints.maxWidth
-        val thumbWidthPx = with(density) { 37.dp.roundToPx() }.coerceAtMost(trackWidth)
-        val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-        val currentTrackWidth by rememberUpdatedState(trackWidth)
-        val currentThumbWidth by rememberUpdatedState(thumbWidthPx)
-        val currentLtr by rememberUpdatedState(ltr)
-        val scope = rememberCoroutineScope()
-        val animation = remember(scope, enabled) {
-            DampedDragAnimation(
-                animationScope = scope,
-                initialValue = currentValue,
-                valueRange = 0f..1f,
-                visibilityThreshold = 0.001f,
-                initialScale = 1f,
-                pressedScale = 1.5f,
-                onDragStarted = {},
-                onDragStopped = {},
-                onDrag = { _, _ -> },
-                lensStyle = NativeControlLensStyle.SliderThumb,
-            )
-        }
-        val updateFromPosition by rememberUpdatedState<(Float) -> Unit> { x ->
-            val fraction = ((x - currentThumbWidth / 2f) /
-                (currentTrackWidth - currentThumbWidth).coerceAtLeast(1)).coerceIn(0f, 1f)
-            updateValue(if (currentLtr) fraction else 1f - fraction)
-        }
-        val finishGesture by rememberUpdatedState {
-            if (dragging) onCommit(dragValue)
-            dragging = false
-            animation.release()
-        }
-        val thumbBackdrop = rememberCombinedBackdrop(
-            rememberCanvasBackdrop(colors.elevatedBackground), trackBackdrop,
-        )
-        val thumbGlassModifier = remember(thumbBackdrop, animation, appearance, colors.isDark, colors.accent) {
-            Modifier.drawPlainBackdrop(
-                backdrop = if (appearance.usesRefraction) thumbBackdrop else emptyBackdrop(),
-                shape = { Capsule() },
-                effects = {
-                    if (appearance.usesRefraction) {
-                        nativeControlLens(
-                            style = NativeControlLensStyle.SliderThumb,
-                            liftProgress = animation.pressProgress,
-                            isDark = colors.isDark,
-                            tint = colors.accent,
-                        )
-                    }
-                },
-                onDrawSurface = {
-                    if (!appearance.usesRefraction) {
-                        drawRect(Color.White)
-                        drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.12f),
-                            cornerRadius = CornerRadius(size.height / 2f),
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-                    }
-                },
-            )
-        }
-
-        Canvas(
-            Modifier.fillMaxSize()
-                .then(if (appearance.usesRefraction) Modifier.layerBackdrop(trackBackdrop, reuseContent = true) else Modifier),
-        ) {
-            val trackHeight = 6.dp.toPx()
-            val trackTop = (size.height - trackHeight) / 2f
-            val trackRadius = CornerRadius(trackHeight / 2f)
-            drawRoundRect(
-                color = track,
-                topLeft = Offset(0f, trackTop),
-                size = Size(size.width, trackHeight),
-                cornerRadius = trackRadius,
-            )
-            val fillWidth = size.width * displayedValue
-            if (fillWidth > 0f) {
-                drawRoundRect(
-                    color = colors.accent,
-                    topLeft = Offset(if (ltr) 0f else size.width - fillWidth, trackTop),
-                    size = Size(fillWidth, trackHeight),
-                    cornerRadius = trackRadius,
-                )
-            }
-            val dotRadius = 1.5.dp.toPx()
-            val dotY = trackTop + trackHeight + 4.dp.toPx() + dotRadius
-            val travel = (size.width - thumbWidthPx).coerceAtLeast(0f)
-            listOf(0f, 0.5f, 1f).forEach { detent ->
-                val distance = thumbWidthPx * 0.5f + travel * detent
-                drawCircle(
-                    color = track,
-                    radius = dotRadius,
-                    center = Offset(if (ltr) distance else size.width - distance, dotY),
-                )
-            }
-        }
-
-        Box(
-            Modifier
-                .offset {
-                    IntOffset(((trackWidth - thumbWidthPx) * displayedValue).fastRoundToInt(), 0)
-                }
-                .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-                .size(width = 37.dp, height = 24.dp)
-                .layout { measurable, constraints ->
-                    val restingW = constraints.maxWidth
-                    val restingH = constraints.maxHeight
-                    val progress = if (appearance.usesRefraction) animation.pressProgress else 0f
-                    val width = (restingW * (1f + 0.55f * progress)).fastRoundToInt().coerceAtLeast(1)
-                    val height = (restingH * (1f + 0.55f * progress)).fastRoundToInt().coerceAtLeast(1)
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(restingW, restingH) {
-                        placeable.place((restingW - width) / 2, (restingH - height) / 2)
-                    }
-                }
-                .then(thumbGlassModifier),
-        )
-
-        Box(
-            Modifier.fillMaxSize()
-                .pointerInput(enabled, animation) {
-                    if (!enabled) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        animation.press()
-                        try {
-                            awaitHorizontalControlGesture(
-                                down,
-                                onTap = { up -> updateFromPosition(up.position.x) },
-                                onDrag = { _, position, _ ->
-                                    if (!dragging) {
-                                        dragValue = currentValue
-                                        dragging = true
-                                    }
-                                    updateFromPosition(position.x)
-                                },
-                            )
-                        } finally {
-                            if (dragging) finishGesture() else animation.release()
-                        }
-                    }
-                },
-        )
-    }
 }

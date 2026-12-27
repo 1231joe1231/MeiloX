@@ -1,6 +1,6 @@
 # Glasmio integration
 
-MeiloX uses [Glasmio `feb8044`](https://github.com/NEORUAA/Glasmio/commit/feb804496427efd96490d334912ae8ccc493d5a8)
+MeiloX uses [Glasmio `d3a9976`](https://github.com/NEORUAA/Glasmio/commit/d3a9976899a9c659e2c259566a5e229d32f5faa9)
 for the source build. Check out that revision in `../Glasmio` or set
 `glasmio.sourceDir` to a separate copy. The source build consumes the menu, settings-row,
 horizontal-toolbar, and inline-accessory APIs directly from upstream.

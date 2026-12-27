@@ -513,15 +513,14 @@ class MainActivity : ComponentActivity() {
             }
             val navigationPreferences by navigationPreferencesFlow
                 .collectAsState<Preferences, Preferences?>(initial = initialPreferences)
-            var glassDiffusionEdit by remember { mutableStateOf<Pair<Float, Boolean>?>(null) }
-            val updateGlassDiffusion: (Float, Boolean) -> Unit = remember {
-                { value, save -> glassDiffusionEdit = value to save }
+            var glassDiffusionEdit by remember { mutableStateOf<Float?>(null) }
+            val updateGlassDiffusion: (Float) -> Unit = remember {
+                { value -> glassDiffusionEdit = value }
             }
             LaunchedEffect(context) {
-                snapshotFlow { glassDiffusionEdit?.takeIf { (_, save) -> save } }
-                    .collectLatest { edit ->
-                        if (edit == null) return@collectLatest
-                        val value = edit.first
+                snapshotFlow { glassDiffusionEdit }
+                    .collectLatest { value ->
+                        if (value == null) return@collectLatest
                         try {
                             context.dataStore.edit { it[GlassDiffusionKey] = value }
                             // Keep the live value until the shared preferences catch up.
@@ -529,7 +528,7 @@ class MainActivity : ComponentActivity() {
                         } catch (error: IOException) {
                             Timber.w(error, "Could not save glass diffusion")
                         }
-                        if (glassDiffusionEdit == edit) glassDiffusionEdit = null
+                        if (glassDiffusionEdit == value) glassDiffusionEdit = null
                     }
             }
             val themeColorMode = navigationPreferences?.get(ThemeColorModeKey).toEnum(ThemeColorMode.Default)
@@ -754,7 +753,7 @@ class MainActivity : ComponentActivity() {
                 val appearance = derivedStateOf(structuralEqualityPolicy()) {
                     GlassAppearance(
                         liquidGlassEnabled, reduceTransparency,
-                        glassDiffusion = glassDiffusionEdit?.first
+                        glassDiffusion = glassDiffusionEdit
                             ?: navigationPreferences?.get(GlassDiffusionKey)
                             ?: DefaultGlassDiffusion,
                     )
