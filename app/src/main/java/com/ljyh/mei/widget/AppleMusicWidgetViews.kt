@@ -10,7 +10,6 @@ import android.graphics.Rect
 import android.graphics.Shader
 import android.util.DisplayMetrics
 import android.util.LruCache
-import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -24,7 +23,7 @@ import com.ljyh.mei.ui.component.player.component.mesh.AlbumTextureProcessor
 
 internal class AppleMusicWidgetViews(private val context: Context) {
     private val backdrops = LruCache<String, Bitmap>(12)
-    private val heroCovers = object : LruCache<Int, Bitmap>(2 * 1024 * 1024) {
+    private val squareCovers = object : LruCache<Int, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount
     }
 
@@ -35,11 +34,11 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         playback: WidgetPlayback?,
         tracks: List<WidgetTrack>,
         covers: Map<String, Bitmap?>,
-        bounds: SizeF? = null,
+        compact: Boolean,
     ): RemoteViews {
         return when (family) {
             WidgetFamily.NOW_PLAYING -> recent(AppleWidgetSize.SMALL, playback, tracks, covers)
-            WidgetFamily.RECENT -> recent(size, playback, tracks, covers, bounds)
+            WidgetFamily.RECENT -> recent(size, playback, tracks, covers, compact)
             WidgetFamily.PINS -> pins(id, size >= AppleWidgetSize.LARGE, tracks, covers)
             WidgetFamily.RECOMMENDATIONS -> recommendations(size, tracks, covers)
             WidgetFamily.CHARTS -> charts(size, tracks, covers)
@@ -56,12 +55,12 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         playback: WidgetPlayback?,
         tracks: List<WidgetTrack>,
         covers: Map<String, Bitmap?>,
-        bounds: SizeF? = null,
+        compact: Boolean = false,
     ): RemoteViews {
         val layout = when (size) {
             AppleWidgetSize.SMALL -> R.layout.widget_apple_now_playing
             AppleWidgetSize.MEDIUM -> R.layout.widget_apple_recent
-            AppleWidgetSize.LARGE -> R.layout.widget_apple_recent_large
+            AppleWidgetSize.LARGE -> if (compact) R.layout.widget_apple_recent_large_small else R.layout.widget_apple_recent_large
             AppleWidgetSize.TABLET_WIDE -> R.layout.widget_apple_recent_tablet
             AppleWidgetSize.TABLET_PORTRAIT -> R.layout.widget_apple_recent_tablet_portrait
         }
@@ -84,30 +83,13 @@ internal class AppleMusicWidgetViews(private val context: Context) {
             }
             val large = size == AppleWidgetSize.LARGE
             if (large) {
-                val art = R.id.widget_apple_hero_art
-                if (bounds != null) {
-                    val contentWidth = bounds.width - 32f
-                    val contentHeight = bounds.height - 32f
-                    val heroHeight = contentHeight * .36f - 12f
-                    val side = minOf(heroHeight, contentWidth - 16f - 88f).coerceAtLeast(0f)
-                    setViewLayoutWidth(art, side, TypedValue.COMPLEX_UNIT_DIP)
-                    setViewLayoutHeight(art, side, TypedValue.COMPLEX_UNIT_DIP)
-                    val captionHeight = 13f * context.resources.configuration.fontScale
-                    val rowSide = ((contentHeight * .64f - 11f - captionHeight - 8f - 24f) / 3f)
-                        .coerceIn(0f, (contentWidth - 100f).coerceAtLeast(0f))
-                    repeat(3) { index ->
-                        val cover = rows[index].cover
-                        setViewLayoutWidth(cover, rowSide, TypedValue.COMPLEX_UNIT_DIP)
-                        setViewLayoutHeight(cover, rowSide, TypedValue.COMPLEX_UNIT_DIP)
-                    }
-                }
                 setTextViewText(
                     R.id.widget_apple_hero_section,
                     text(if (current != null) R.string.widget_apple_now_playing else R.string.widget_recent),
                 )
                 setViewVisibility(R.id.widget_apple_hero_section, if (hero == null) View.GONE else View.VISIBLE)
             }
-            hero(hero, covers, playback?.playing == true, R.string.widget_apple_no_recent, play, cornerRadius, !large)
+            hero(hero, covers, playback?.playing == true, R.string.widget_apple_no_recent, play, cornerRadius)
             if (size >= AppleWidgetSize.LARGE) {
                 val slots = when (size) {
                     AppleWidgetSize.LARGE -> 3
@@ -117,7 +99,7 @@ internal class AppleMusicWidgetViews(private val context: Context) {
                 val heroHistoryId = hero?.historyId
                 val history = tracks.filter { it.id != heroHistoryId }.take(slots)
                 setViewVisibility(R.id.widget_apple_history, if (history.isEmpty()) View.INVISIBLE else View.VISIBLE)
-                bindRows(history, covers, slots, layoutHasDetail = true, preserveEmptySlots = large,
+                bindRows(history, covers, slots, layoutHasDetail = true, preserveEmptySlots = large, fitRowArtwork = large,
                     play = { transport(MusicWidgets.ACTION_PLAY_RECENT, it.id) },
                     click = ::openRecentItem,
                 )
@@ -133,7 +115,7 @@ internal class AppleMusicWidgetViews(private val context: Context) {
                 else open(MusicWidgets.ACTION_OPEN_LIBRARY),
             )
             ambience(tracks.firstOrNull(), covers)
-            bindRows(tracks, covers, if (tall) 6 else 4, layoutHasDetail = false, preserveEmptySlots = true) {
+            bindRows(tracks, covers, if (tall) 6 else 4, layoutHasDetail = false, preserveEmptySlots = true, fitRowArtwork = true) {
                 transport(MusicWidgets.ACTION_PLAY_COLLECTION, it.id)
             }
             setViewVisibility(R.id.widget_apple_pin_tiles, if (tracks.isEmpty()) View.GONE else View.VISIBLE)
@@ -155,7 +137,7 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         return views(layout).apply {
             click(R.id.widget_apple_root, open(MusicWidgets.ACTION_OPEN_DAILY))
             ambience(tracks.firstOrNull(), covers)
-            bindRows(tracks, covers, slots, layoutHasDetail = true, play = ::playContent, click = ::openContent)
+            bindRows(tracks, covers, slots, layoutHasDetail = true, fitRowArtwork = true, play = ::playContent, click = ::openContent)
             setViewVisibility(R.id.widget_apple_empty, if (tracks.isEmpty()) View.VISIBLE else View.GONE)
         }
     }
@@ -219,10 +201,9 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         fallbackLabel: Int,
         play: PendingIntent?,
         cornerRadius: Float,
-        intrinsicArtwork: Boolean = true,
     ) {
         val art = R.id.widget_apple_hero_art
-        val bitmap = covers[track?.artwork]?.let { if (intrinsicArtwork) heroArtwork(it) else it }
+        val bitmap = covers[track?.artwork]?.let(::squareArtwork)
         if (bitmap == null) setImageViewResource(art, R.drawable.widget_apple_placeholder)
         else setImageViewBitmap(art, bitmap)
         setViewOutlinePreferredRadius(art, cornerRadius, TypedValue.COMPLEX_UNIT_DIP)
@@ -245,6 +226,7 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         slots: Int,
         layoutHasDetail: Boolean,
         preserveEmptySlots: Boolean = false,
+        fitRowArtwork: Boolean = false,
         play: ((WidgetTrack) -> PendingIntent?)? = null,
         click: (WidgetTrack) -> PendingIntent?,
     ) {
@@ -257,7 +239,9 @@ internal class AppleMusicWidgetViews(private val context: Context) {
                 else -> View.GONE
             })
             if (track != null) {
-                cover(row.cover, track, covers)
+                val bitmap = covers[track.artwork]
+                if (bitmap == null) setImageViewResource(row.cover, R.drawable.widget_apple_placeholder)
+                else setImageViewBitmap(row.cover, if (fitRowArtwork) squareArtwork(bitmap) else bitmap)
                 setTextViewText(row.title, track.title)
                 if (layoutHasDetail) {
                     val detail = detailViews[index]
@@ -274,19 +258,13 @@ internal class AppleMusicWidgetViews(private val context: Context) {
         }
     }
 
-    private fun RemoteViews.cover(view: Int, track: WidgetTrack?, covers: Map<String, Bitmap?>) {
-        val bitmap = covers[track?.artwork]
-        if (bitmap == null) setImageViewResource(view, R.drawable.widget_apple_placeholder)
-        else setImageViewBitmap(view, bitmap)
-    }
-
-    private fun heroArtwork(bitmap: Bitmap): Bitmap {
+    fun squareArtwork(bitmap: Bitmap): Bitmap {
         val key = bitmap.generationId
-        heroCovers.get(key)?.let { return it }
+        squareCovers.get(key)?.let { return it }
         // Let the host measure a square within the allotted space, including tablet sizes.
         val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return bitmap
         copy.density = (copy.width * DisplayMetrics.DENSITY_DEFAULT / 1024).coerceAtLeast(1)
-        heroCovers.put(key, copy)
+        squareCovers.put(key, copy)
         return copy
     }
 

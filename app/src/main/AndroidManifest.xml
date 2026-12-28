@@ -29,7 +29,10 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
 
+    <uses-permission android:name="com.miui.home.launcher.permission.INSTALL_WIDGET" />
+
     <queries>
+        <package android:name="com.miui.home" />
         <package android:name="com.google.android.gms" />
     </queries>
 
@@ -54,6 +57,7 @@
             android:name="android.test.mock"
             android:required="false" />
 
+        <meta-data android:name="miuiWidgetVersion" android:value="1" />
         <meta-data android:name="${applicationId}.BUILD_ID" android:value="${mei_build_id}" />
         <meta-data android:name="lyricon_module" android:value="true" />
         <meta-data android:name="lyricon_module_author" android:value="NEORUAA" />
@@ -294,6 +298,326 @@
         <receiver android:name=".widget.ChartsLargeWidget" android:label="@string/widget_charts" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_charts_large" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPlayerWidget" android:label="@string/widget_player_mini" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPlayerMiniWideWidget" android:label="@string/widget_player_mini" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player_mini_wide" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPlayerBarWidget" android:label="@string/widget_player" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player_bar" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPlayerWideWidget" android:label="@string/widget_player" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player_wide" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPlayerLargeWidget" android:label="@string/widget_player" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_player_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiNowPlayingWidget" android:label="@string/widget_recent" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_now_playing" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiRecentMusicWidget" android:label="@string/widget_recent" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiRecentMusicLargeWidget" android:label="@string/widget_recent" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiNcmRecentMusicWidget" android:label="@string/widget_recent" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ncm_recent" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiLyricsWidget" android:label="@string/widget_lyrics" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lyrics" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiLyricsLargeWidget" android:label="@string/widget_lyrics" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lyrics_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiCommentWidget" android:label="@string/widget_comment" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_comment" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiCommentLargeWidget" android:label="@string/widget_comment" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_comment_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPrivateRadioWidget" android:label="@string/widget_ncm_radio" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_radio" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiCloseFriendsWidget" android:label="@string/widget_close_friends" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_close_friends" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiCloseFriendsLargeWidget" android:label="@string/widget_close_friends" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_close_friends_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiVinylMusicWidget" android:label="@string/widget_vinyl" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vinyl" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiAppleRadioWidget" android:label="@string/widget_apple_radio" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_apple_radio" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiMusicShortcutsWidget" android:label="@string/widget_shortcuts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_shortcuts" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiMusicShortcutsWideWidget" android:label="@string/widget_shortcuts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_shortcuts_wide" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiMusicShortcutsLargeWidget" android:label="@string/widget_shortcuts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_shortcuts_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiListeningWidget" android:label="@string/widget_listening" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_listening" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiUniversalMusicWidget" android:label="@string/widget_universal" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_universal" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiUniversalMusicWideWidget" android:label="@string/widget_universal" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_universal_wide" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiOpenMusicWidget" android:label="@string/widget_open_music" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_open_music" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPinnedMusicWidget" android:label="@string/widget_pins" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pins" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiPinnedMusicLargeWidget" android:label="@string/widget_pins" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pins_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiRecommendationsWidget" android:label="@string/widget_discover" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recommendations" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiRecommendationsLargeWidget" android:label="@string/widget_discover" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recommendations_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiChartsWidget" android:label="@string/widget_charts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_charts" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiChartsMediumWidget" android:label="@string/widget_charts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_charts_medium" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
+        </receiver>
+
+        <receiver android:name=".widget.XiaomiChartsLargeWidget" android:label="@string/widget_charts" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_charts_large" />
+            <meta-data android:name="miuiWidget" android:value="true" />
+            <meta-data android:name="miuiAutoScale" android:value="false" />
         </receiver>
 
         <activity

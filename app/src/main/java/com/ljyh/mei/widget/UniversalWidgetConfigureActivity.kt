@@ -1,7 +1,6 @@
 package com.ljyh.mei.widget
 
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,14 +38,11 @@ class UniversalWidgetConfigureActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, result)
         val manager = AppWidgetManager.getInstance(this)
         val provider = manager.getAppWidgetInfo(id)?.provider
-        val titles = mapOf(
-            ComponentName(this, UniversalMusicWidget::class.java) to R.string.widget_universal,
-            ComponentName(this, UniversalMusicWideWidget::class.java) to R.string.widget_universal,
-            ComponentName(this, MusicShortcutsWidget::class.java) to R.string.widget_shortcuts,
-            ComponentName(this, MusicShortcutsWideWidget::class.java) to R.string.widget_shortcuts,
-            ComponentName(this, MusicShortcutsLargeWidget::class.java) to R.string.widget_shortcuts,
-        )
-        val title = titles[provider]
+        val title = when (provider.widgetFamily(this)) {
+            WidgetFamily.UNIVERSAL, WidgetFamily.UNIVERSAL_WIDE -> R.string.widget_universal
+            WidgetFamily.SHORTCUTS, WidgetFamily.SHORTCUTS_WIDE, WidgetFamily.SHORTCUTS_LARGE -> R.string.widget_shortcuts
+            else -> null
+        }
         if (title == null) {
             finish()
             return

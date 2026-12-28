@@ -123,7 +123,7 @@ private fun observeLocalListeningCalendar(context: Context): Flow<WidgetListenin
     }
 }
 
-private fun calendarDates(zone: () -> ZoneId): Flow<Pair<ZoneId, LocalDate>> = flow {
+internal fun calendarDates(zone: () -> ZoneId): Flow<Pair<ZoneId, LocalDate>> = flow {
     while (true) {
         val now = ZonedDateTime.now(zone())
         val date = now.toLocalDate()
@@ -133,8 +133,8 @@ private fun calendarDates(zone: () -> ZoneId): Flow<Pair<ZoneId, LocalDate>> = f
     }
 }
 
-internal fun widgetListeningCalendarViews(context: Context, value: WidgetListeningCalendar?): RemoteViews =
-    RemoteViews(context.packageName, R.layout.widget_listening_calendar).apply {
+internal fun widgetListeningCalendarViews(context: Context, value: WidgetListeningCalendar?, compact: Boolean): RemoteViews =
+    RemoteViews(context.packageName, if (compact) R.layout.widget_listening_calendar_small else R.layout.widget_listening_calendar).apply {
         val destination = if (value?.durationMinutes != null) MusicWidgets.ACTION_OPEN_STATS else MusicWidgets.ACTION_OPEN_HISTORY
         setOnClickPendingIntent(R.id.widget_root, MusicWidgets.open(context, destination))
         if (value != null) {

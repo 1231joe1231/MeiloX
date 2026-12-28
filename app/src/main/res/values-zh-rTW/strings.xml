@@ -1372,4 +1372,9 @@
     <plurals name="android_auto_track_count">
         <item quantity="other">%1$d 首</item>
     </plurals>
+    <string name="settings_widgets">小工具</string>
+    <string name="widget_ncm_recent_title">最近播放 · 網易雲音樂</string>
+    <string name="widget_add_success">已加入小工具</string>
+    <string name="widget_shortcut_permission_required">請允許 MeiloX 建立桌面捷徑，再返回此頁。</string>
+    <string name="widget_add_unavailable">無法加入，請從桌面的小工具清單中加入。</string>
 </resources>

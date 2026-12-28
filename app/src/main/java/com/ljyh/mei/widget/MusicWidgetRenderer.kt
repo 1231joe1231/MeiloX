@@ -47,6 +47,8 @@ internal class MusicWidgetRenderer(
     private val manager = AppWidgetManager.getInstance(context)
     private val lastFrame = mutableMapOf<Int, Frame>()
     private val artwork = WidgetArtwork()
+    private data class DisplayedCover(val url: String, val bitmap: Bitmap)
+    private val displayedPlayback = mutableMapOf<Int, DisplayedCover>()
     private val heroPixels = (110 * context.resources.displayMetrics.density).toInt().coerceIn(144, 330)
 
     private val apple = AppleMusicWidgetViews(context)
@@ -65,13 +67,14 @@ internal class MusicWidgetRenderer(
         val comment: OnlineComment? = null,
         val selection: UniversalWidgetSelection? = null,
         val skin: Int = 0,
-        val appleSizes: Map<SizeF, AppleWidgetSize> = emptyMap(),
+        val layouts: Map<SizeF, AppleWidgetSize> = emptyMap(),
     )
 
     fun invalidate() = lastFrame.clear()
 
     fun clear() {
         lastFrame.clear()
+        displayedPlayback.clear()
         artwork.retain(emptySet())
     }
 
@@ -82,13 +85,26 @@ internal class MusicWidgetRenderer(
             }
         }
         lastFrame.keys.retainAll(frames.keys)
+        displayedPlayback.keys.retainAll(frames.keys)
         artwork.retain(frames.values.flatMapTo(mutableSetOf()) { frame ->
             frame.covers.mapNotNull { (url, bitmap) ->
                 if (bitmap == null) artworkRequest(url, frame.heroArtwork, frame.heroSize) else null
             }
         })
-        for ((id, frame) in frames) {
+        for ((id, requested) in frames) {
             val previous = lastFrame[id]
+            val track = requested.playback?.track
+            val url = track?.artwork
+            val ready = url?.let { requested.covers[it] }
+            val pending = !url.isNullOrBlank() && ready == null &&
+                !artwork.failed(artworkRequest(url, requested.heroArtwork, requested.heroSize))
+            val visible = if (pending) displayedPlayback[id] else null
+            // Keep the displayed URL with its bitmap so derived disc and blur caches stay valid.
+            val frame = if (visible != null && track != null) requested.copy(
+                playback = requested.playback.copy(track = track.copy(artwork = visible.url)),
+                heroArtwork = if (requested.selection == UniversalWidgetSelection.RADIO) visible.url else requested.heroArtwork,
+                covers = requested.covers + (visible.url to visible.bitmap),
+            ) else requested
             if (previous == frame) continue
             try {
                 if (frame.progress != null && previous?.copy(progress = frame.progress) == frame) {
@@ -96,6 +112,8 @@ internal class MusicWidgetRenderer(
                 } else {
                     manager.updateAppWidget(id, renderFrame(id, frame))
                 }
+                if (ready != null) displayedPlayback[id] = DisplayedCover(url, ready)
+                else if (!pending) displayedPlayback.remove(id)
                 lastFrame[id] = frame
             } catch (error: RuntimeException) {
                 Timber.w(error, "Unable to render music widget %s", frame.family)
@@ -110,9 +128,10 @@ internal class MusicWidgetRenderer(
                 UniversalWidgetSelection.read(context, id)
             else -> null
         }
+        fun List<WidgetTrack>.featured() = listOfNotNull(firstOrNull { it.artwork.isNotBlank() } ?: firstOrNull())
         val history = content.recent
         val previousFrame = lastFrame[id]
-        val sizes = previousFrame?.appleSizes ?: appleSizes(id, family)
+        val sizes = previousFrame?.layouts ?: layouts(id, family)
         val tablet = sizes.values.any { it >= AppleWidgetSize.TABLET_WIDE }
         val tracks = when (family) {
             WidgetFamily.PINS, WidgetFamily.PINS_LARGE -> WidgetCollection.read(context, id)
@@ -140,13 +159,14 @@ internal class MusicWidgetRenderer(
             WidgetFamily.NCM_RECENT -> history.take(5)
             WidgetFamily.VINYL -> content.catalog.playlists
             else -> when (selection) {
-                UniversalWidgetSelection.RECENT -> history.take(5)
-                UniversalWidgetSelection.PLAYLIST_DISCOVERY -> content.catalog.playlists.take(1)
-                UniversalWidgetSelection.RECOMMENDATIONS -> content.catalog.recommendations.take(1)
+                UniversalWidgetSelection.RECENT -> history.featured()
+                UniversalWidgetSelection.PLAYLIST_DISCOVERY -> content.catalog.playlists.featured()
+                UniversalWidgetSelection.RECOMMENDATIONS -> content.catalog.recommendations.featured()
                 else -> emptyList()
             }
         }
         val playback = when {
+            selection == UniversalWidgetSelection.RADIO && content.playback.radioMode != null -> content.playback
             !family.readsPlayback -> null
             family in radioFamilies && content.playback.radioMode == null ->
                 WidgetPlayback(null, supportsRadioModes = content.playback.supportsRadioModes)
@@ -154,14 +174,24 @@ internal class MusicWidgetRenderer(
         }
         val urls = (tracks.map(WidgetTrack::artwork) + listOfNotNull(playback?.track?.artwork))
             .filter(String::isNotBlank)
-        val heroArtwork = when (family) {
+        val featureArtwork = when (selection) {
+            UniversalWidgetSelection.DAILY -> content.catalog.daily
+            UniversalWidgetSelection.FAVORITES -> content.catalog.favorites
+            UniversalWidgetSelection.RADIO -> content.playback.track?.artwork
+                ?.takeIf { content.playback.radioMode != null && it.isNotBlank() } ?: history.firstOrNull()?.artwork
+            null -> null
+            else -> tracks.firstOrNull()?.artwork
+        }?.takeIf(String::isNotBlank)
+        val heroArtwork = featureArtwork ?: when (family) {
             WidgetFamily.NOW_PLAYING, WidgetFamily.RECENT, WidgetFamily.RECENT_LARGE,
             WidgetFamily.PLAYER_WIDE, WidgetFamily.PLAYER_LARGE ->
                 (playback?.track ?: tracks.firstOrNull())?.artwork
             WidgetFamily.CHARTS -> tracks.firstOrNull()?.artwork
             else -> null
         }?.takeIf(String::isNotBlank)
-        val heroSize = when (family) {
+        val heroSize = if (selection != null) {
+            (72 * context.resources.displayMetrics.density).toInt().coerceIn(144, 330)
+        } else when (family) {
             WidgetFamily.PLAYER_WIDE -> (85 * context.resources.displayMetrics.density).toInt().coerceIn(144, 288)
             WidgetFamily.PLAYER_LARGE -> (160 * context.resources.displayMetrics.density).toInt().coerceIn(240, 480)
             else -> heroPixels
@@ -174,7 +204,7 @@ internal class MusicWidgetRenderer(
                 else content.lyrics?.current?.takeIf { family.readsLyrics }?.let { WidgetLyrics(null, it, null) },
             liked = content.liked.takeIf { family.readsFavorite && playback?.track != null },
             tracks = tracks,
-            covers = urls.associateWith { url ->
+            covers = (urls + listOfNotNull(featureArtwork)).distinct().associateWith { url ->
                 val request = artworkRequest(url, heroArtwork, heroSize)
                 val retained = previousFrame?.let {
                     if (artworkRequest(url, it.heroArtwork, it.heroSize) == request) it.covers[url] else null
@@ -189,7 +219,7 @@ internal class MusicWidgetRenderer(
             skin = previousFrame?.skin ?: if (family in skinnableFamilies) {
                 manager.getAppWidgetOptions(id).getInt(MusicWidgetProvider.SKIN_OPTION)
             } else 0,
-            appleSizes = sizes,
+            layouts = sizes,
         )
     }
 
@@ -197,35 +227,60 @@ internal class MusicWidgetRenderer(
         ArtworkRequest(url, if (url == heroArtwork) heroSize else ArtworkRequest.THUMBNAIL_PIXELS)
 
     private fun renderFrame(id: Int, frame: Frame): RemoteViews {
-        if (frame.family.apple) return renderApple(id, frame)
+        val sizes = frame.layouts
+        if (sizes.size > 1) return RemoteViews(sizes.mapValues { (bounds, size) ->
+            renderAtSize(id, frame, bounds, size)
+        })
+        val entry = sizes.entries.firstOrNull()
+        return renderAtSize(id, frame, entry?.key, entry?.value)
+    }
+
+    private fun renderAtSize(id: Int, frame: Frame, bounds: SizeF?, size: AppleWidgetSize?): RemoteViews {
+        val width = bounds?.width ?: 0f
+        val height = bounds?.height ?: 0f
+        val fontScale = context.resources.configuration.fontScale
+        val compact = when (frame.family) {
+            WidgetFamily.PLAYER_BAR -> width < 260 || height < 46 + 20 * fontScale
+            WidgetFamily.PLAYER_WIDE -> width < 298 || height < 91 + 39 * fontScale
+            WidgetFamily.VINYL -> width < 280 || height < 155
+            WidgetFamily.LISTENING -> width < 318 || height < 50 + 100 * fontScale
+            WidgetFamily.RECENT_LARGE -> height < 160 + 145 * fontScale
+            else -> false
+        }
+        if (frame.family.apple) return renderApple(id, frame, size, compact).apply {
+            fitAppleContent(frame.family, height, fontScale, context.resources.displayMetrics.density)
+        }
         return when (frame.family) {
             WidgetFamily.PLAYER, WidgetFamily.PLAYER_MINI_WIDE, WidgetFamily.PLAYER_BAR,
-            WidgetFamily.PLAYER_WIDE, WidgetFamily.PLAYER_LARGE, WidgetFamily.VINYL -> player(id, frame)
+            WidgetFamily.PLAYER_WIDE, WidgetFamily.PLAYER_LARGE, WidgetFamily.VINYL -> player(id, frame, compact)
             WidgetFamily.LYRICS, WidgetFamily.LYRICS_LARGE -> lyrics(frame)
             WidgetFamily.RADIO -> radio(frame)
             WidgetFamily.NCM_RECENT -> recent(frame)
             WidgetFamily.CLOSE_FRIENDS, WidgetFamily.CLOSE_FRIENDS_LARGE ->
                 views(R.layout.widget_ncm_close_friends)
-            WidgetFamily.LISTENING -> widgetListeningCalendarViews(context, frame.listening)
+            WidgetFamily.LISTENING -> widgetListeningCalendarViews(context, frame.listening, compact)
             WidgetFamily.COMMENT, WidgetFamily.COMMENT_LARGE -> comment(frame)
             WidgetFamily.SHORTCUTS, WidgetFamily.SHORTCUTS_WIDE, WidgetFamily.SHORTCUTS_LARGE,
             WidgetFamily.UNIVERSAL, WidgetFamily.UNIVERSAL_WIDE -> configurable(id, frame)
             else -> error("Unsupported widget family ${frame.family}")
+        }.apply {
+            fitControls(frame.family, width, height, fontScale)
         }
     }
 
-    private fun appleSizes(id: Int, family: WidgetFamily): Map<SizeF, AppleWidgetSize> {
-        if (family !in tabletAppleFamilies) return emptyMap()
+    private fun layouts(id: Int, family: WidgetFamily): Map<SizeF, AppleWidgetSize> {
+        if (family !in sizedFamilies) return emptyMap()
         val options = manager.getAppWidgetOptions(id)
         val reportedSizes = BundleCompat.getParcelableArrayList(
             options, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java,
-        ).orEmpty()
-        val sizes = if (reportedSizes.isEmpty() && family == WidgetFamily.RECENT_LARGE) {
+        ).orEmpty().filter { it.width > 0f && it.height > 0f }
+        val sizes = if (reportedSizes.isEmpty()) {
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
             if (width > 0 && height > 0) listOf(SizeF(width.toFloat(), height.toFloat())) else emptyList()
         } else reportedSizes
-        return sizes.take(4).associateWith { size ->
+        return sizes.distinct().take(4).associateWith { size ->
+            if (family !in tabletAppleFamilies) return@associateWith AppleWidgetSize.LARGE
             when {
                 size.width >= 600 && size.height >= 295 && size.width > size.height -> AppleWidgetSize.TABLET_WIDE
                 size.width >= 440 && size.height >= 410 -> AppleWidgetSize.TABLET_PORTRAIT
@@ -234,7 +289,7 @@ internal class MusicWidgetRenderer(
         }
     }
 
-    private fun renderApple(id: Int, frame: Frame): RemoteViews {
+    private fun renderApple(id: Int, frame: Frame, size: AppleWidgetSize?, compact: Boolean): RemoteViews {
         val (family, defaultSize) = when (frame.family) {
             WidgetFamily.NOW_PLAYING, WidgetFamily.CHARTS, WidgetFamily.OPEN_MUSIC ->
                 frame.family to AppleWidgetSize.SMALL
@@ -246,17 +301,11 @@ internal class MusicWidgetRenderer(
             WidgetFamily.APPLE_RADIO -> WidgetFamily.APPLE_RADIO to AppleWidgetSize.LARGE
             else -> frame.family to AppleWidgetSize.MEDIUM
         }
-        fun render(size: AppleWidgetSize, bounds: SizeF? = null) =
-            apple.render(id, family, size, frame.playback, frame.tracks, frame.covers, bounds)
-        val sizes = frame.appleSizes
-        if (sizes.size <= 1 || frame.family != WidgetFamily.RECENT_LARGE && sizes.values.distinct().size == 1) {
-            val first = sizes.entries.firstOrNull()
-            return render(first?.value ?: defaultSize, first?.key)
-        }
-        return RemoteViews(sizes.mapValues { (bounds, size) -> render(size, bounds) })
+        val layout = if (frame.family in tabletAppleFamilies) size ?: defaultSize else defaultSize
+        return apple.render(id, family, layout, frame.playback, frame.tracks, frame.covers, compact)
     }
 
-    private fun player(id: Int, frame: Frame): RemoteViews = views(playerLayout(frame.family)).apply {
+    private fun player(id: Int, frame: Frame, compactLayout: Boolean): RemoteViews = views(playerLayout(frame.family, compactLayout)).apply {
         val state = frame.playback ?: WidgetPlayback(null)
         val track = state.track
         val compact = frame.family == WidgetFamily.PLAYER
@@ -303,6 +352,8 @@ internal class MusicWidgetRenderer(
             )
         } else if (vinyl) {
             setCover(R.id.widget_artwork, cover?.let { artwork.discCover(track?.artwork.orEmpty(), it, fullSize = true) }, placeholder)
+        } else if (bar || frame.family == WidgetFamily.PLAYER_WIDE) {
+            setCover(R.id.widget_artwork, cover?.let(apple::squareArtwork), placeholder)
         } else {
             setCover(R.id.widget_artwork, cover, placeholder)
         }
@@ -353,13 +404,13 @@ internal class MusicWidgetRenderer(
         }
     }
 
-    private fun playerLayout(family: WidgetFamily): Int = when (family) {
+    private fun playerLayout(family: WidgetFamily, small: Boolean = false): Int = when (family) {
         WidgetFamily.PLAYER -> R.layout.widget_player_compact
         WidgetFamily.PLAYER_MINI_WIDE -> R.layout.widget_player_mini_wide
-        WidgetFamily.PLAYER_BAR -> R.layout.widget_player_bar
-        WidgetFamily.PLAYER_WIDE -> R.layout.widget_player_wide
+        WidgetFamily.PLAYER_BAR -> if (small) R.layout.widget_player_bar_small else R.layout.widget_player_bar
+        WidgetFamily.PLAYER_WIDE -> if (small) R.layout.widget_player_wide_small else R.layout.widget_player_wide
         WidgetFamily.PLAYER_LARGE -> R.layout.widget_player_large
-        WidgetFamily.VINYL -> R.layout.widget_ncm_vinyl
+        WidgetFamily.VINYL -> if (small) R.layout.widget_ncm_vinyl_small else R.layout.widget_ncm_vinyl
         else -> error("Unsupported player widget family $family")
     }
 
@@ -502,7 +553,14 @@ internal class MusicWidgetRenderer(
             }
             setTextViewText(R.id.widget_title, text(selection.label))
             setTextViewText(R.id.widget_subtitle, track?.title.orEmpty())
-            bindOutlinedCover(R.id.widget_artwork, frame.covers[track?.artwork])
+            val fallback = when (selection) {
+                UniversalWidgetSelection.DAILY -> R.drawable.widget_daily_cover
+                UniversalWidgetSelection.FAVORITES -> R.drawable.widget_favorites_cover
+                UniversalWidgetSelection.RADIO -> R.drawable.widget_radio_cover
+                UniversalWidgetSelection.RECOGNITION -> R.drawable.widget_recognition_cover
+                else -> R.drawable.widget_apple_placeholder
+            }
+            bindOutlinedCover(R.id.widget_artwork, frame.covers[frame.heroArtwork]?.let(apple::squareArtwork), fallback)
             setOnClickPendingIntent(R.id.widget_root, pending)
             setOnClickPendingIntent(R.id.widget_settings, configure)
         }
@@ -565,6 +623,12 @@ internal class MusicWidgetRenderer(
         )
         val radioFamilies = setOf(WidgetFamily.RADIO, WidgetFamily.APPLE_RADIO)
         val tabletAppleFamilies = setOf(WidgetFamily.RECENT_LARGE, WidgetFamily.RECOMMENDATIONS_LARGE, WidgetFamily.CHARTS_LARGE)
+        val sizedFamilies = tabletAppleFamilies + setOf(
+            WidgetFamily.PLAYER, WidgetFamily.PLAYER_MINI_WIDE, WidgetFamily.PLAYER_BAR,
+            WidgetFamily.PLAYER_WIDE, WidgetFamily.PLAYER_LARGE, WidgetFamily.VINYL,
+            WidgetFamily.LISTENING, WidgetFamily.LYRICS_LARGE, WidgetFamily.RADIO,
+            WidgetFamily.NOW_PLAYING, WidgetFamily.RECOMMENDATIONS, WidgetFamily.CHARTS_MEDIUM,
+        )
         val commentFamilies = setOf(WidgetFamily.COMMENT, WidgetFamily.COMMENT_LARGE)
         val radioSlots = listOf(
             R.id.widget_action to "NIGHT_EMO", R.id.widget_radio_familiar to "EXERCISE",
@@ -601,6 +665,7 @@ internal class MusicWidgetRenderer(
         private val failed = mutableMapOf<ArtworkRequest, Long>()
 
         fun get(request: ArtworkRequest): Bitmap? = cached.get(request)
+        fun failed(request: ArtworkRequest): Boolean = synchronized(lock) { request in failed }
 
         fun radioBackground(url: String, source: Bitmap): Bitmap = radioBackgrounds.get(url) ?: run {
             val color = Palette.from(source).maximumColorCount(8).generate().getDominantColor(0xFF283248.toInt())
@@ -662,7 +727,7 @@ internal class MusicWidgetRenderer(
                         jobs.remove(request)
                         if (bitmap != null) cached.put(request, bitmap) else failed[request] = SystemClock.elapsedRealtime()
                     }
-                    if (bitmap != null) artworkChanged()
+                    artworkChanged()
                 }
             }
         }

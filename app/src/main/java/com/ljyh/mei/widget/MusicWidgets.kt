@@ -91,6 +91,7 @@ internal object MusicWidgets {
     @Volatile private var favorite: Pair<String, Boolean?>? = null
     private var historyObserver: Job? = null
     private var catalogObserver: Job? = null
+    private val artworkSelections = MutableStateFlow<Set<UniversalWidgetSelection>>(emptySet())
     private var listeningObserver: Job? = null
     private var commentObserver: Job? = null
     private val commentTrack = MutableStateFlow<String?>(null)
@@ -118,6 +119,11 @@ internal object MusicWidgets {
                 try {
                     if (refreshRequested.getAndSet(false) || pending.isNotEmpty()) {
                         installed = installedWidgets(application)
+                        artworkSelections.value = installed.flatMap { (family, ids) ->
+                            if (family.readsCatalog && family.readsHistory) {
+                                ids.asList().mapNotNull { UniversalWidgetSelection.read(application, it) }
+                            } else emptyList()
+                        }.toSet()
                         renderer.invalidate()
                         withContext(Dispatchers.Main.immediate) { onRefresh?.invoke() }
                     }
@@ -133,7 +139,7 @@ internal object MusicWidgets {
 
     fun publish(context: Context, player: Player, radioMode: PrivateFmMode?, supportsRadioModes: Boolean = true) {
         prepare(context)
-        if (families.none { it.readsPlayback }) return
+        if (families.none { it.readsPlayback } && UniversalWidgetSelection.RADIO !in artworkSelections.value) return
         val item = player.currentMediaItem
         val metadata = player.mediaMetadata
         val track = item?.let {
@@ -232,7 +238,7 @@ internal object MusicWidgets {
             catalog = WidgetCatalog()
         } else if (catalogObserver?.isActive != true) {
             catalogObserver = scope.launch {
-                observeWidgetCatalog(application).collect {
+                observeWidgetCatalog(application, artworkSelections).collect {
                     catalog = it
                     updates.trySend(Unit)
                 }
@@ -393,7 +399,9 @@ internal object MusicWidgets {
     }
 
     fun changeSkin(context: Context, id: Int, family: WidgetFamily): PendingIntent {
-        val intent = Intent(context, family.provider).setAction(ACTION_WIDGET_SKIN)
+        val target = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider
+            ?: ComponentName(context, family.provider)
+        val intent = Intent(ACTION_WIDGET_SKIN).setComponent(target)
             .setIdentifier(id.toString()).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
@@ -402,7 +410,8 @@ internal object MusicWidgets {
         val manager = AppWidgetManager.getInstance(context)
         return buildMap {
             for (family in WidgetFamily.entries) {
-                val ids = manager.getAppWidgetIds(ComponentName(context, family.provider))
+                val ids = manager.getAppWidgetIds(ComponentName(context, family.provider)) +
+                    manager.getAppWidgetIds(ComponentName(context, family.xiaomiProvider))
                 if (ids.isNotEmpty()) put(family, ids)
             }
         }
@@ -410,7 +419,10 @@ internal object MusicWidgets {
 }
 
 abstract class MusicWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        confirmXiaomiWidgetPin(context, manager, javaClass, ids)
+        refresh(context)
+    }
     override fun onDeleted(context: Context, ids: IntArray) = refresh(context)
     override fun onDisabled(context: Context) = refresh(context)
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = refresh(context)
@@ -425,11 +437,22 @@ abstract class MusicWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ACTION_WIDGET_PINNED -> return showWidgetPinSuccess(context)
+            "miui.appwidget.action.APPWIDGET_UPDATE" -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
+                if (ids.isNotEmpty()) onUpdate(context, manager, ids)
+                return
+            }
+        }
         if (intent.action != MusicWidgets.ACTION_WIDGET_SKIN) {
             super.onReceive(context, intent)
             return
         }
-        if (this !is PlayerBarWidget && this !is PlayerWideWidget) return
+        if (this !is PlayerBarWidget && this !is PlayerWideWidget &&
+            this !is XiaomiPlayerBarWidget && this !is XiaomiPlayerWideWidget
+        ) return
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val manager = AppWidgetManager.getInstance(context)
         if (id !in manager.getAppWidgetIds(ComponentName(context, javaClass))) return

@@ -26,7 +26,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_1"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -52,7 +53,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_2"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -78,7 +80,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_3"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -104,7 +107,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_4"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -132,7 +136,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_5"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -158,7 +163,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_6"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -184,7 +190,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_7"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"
@@ -210,7 +217,8 @@
                     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
                     android:gravity="center_vertical" android:orientation="horizontal">
                     <ImageView android:id="@+id/widget_apple_cover_8"
-                        android:layout_width="36dp" android:layout_height="36dp" android:scaleType="centerCrop"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true"
+                        android:maxWidth="44dp" android:maxHeight="44dp" android:scaleType="fitCenter"
                         android:importantForAccessibility="no" android:background="@drawable/widget_apple_cover"
                         android:clipToOutline="true" />
                     <LinearLayout android:layout_width="0dp"

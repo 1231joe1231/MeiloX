@@ -4,7 +4,9 @@ import android.content.Context
 import com.ljyh.mei.source.api.AccountRevisionCapability
 import com.ljyh.mei.source.api.ContentRef
 import com.ljyh.mei.source.api.FeedKind
+import com.ljyh.mei.source.api.LibraryCollection
 import com.ljyh.mei.source.api.PageRequest
+import com.ljyh.mei.source.shared.SharedOnlineRepository
 import com.ljyh.mei.source.api.PlaylistRef
 import com.ljyh.mei.source.api.SourceFeedPage
 import com.ljyh.mei.source.api.SourceFeedTarget
@@ -26,24 +28,31 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class WidgetCatalog(
     val recommendations: List<WidgetTrack> = emptyList(),
     val charts: List<WidgetTrack> = emptyList(),
     val playlists: List<WidgetTrack> = emptyList(),
+    val daily: String? = null,
+    val favorites: String? = null,
 )
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface WidgetCatalogDependencies {
+    fun onlineRepository(): SharedOnlineRepository
     fun router(): SourceRouter
     fun preferences(): SourcePreferences
     fun homeFeedCache(): SourceHomeFeedCache
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun observeWidgetCatalog(context: Context): Flow<WidgetCatalog> {
+internal fun observeWidgetCatalog(
+    context: Context,
+    selections: Flow<Set<UniversalWidgetSelection>>,
+): Flow<WidgetCatalog> {
     val dependencies = EntryPointAccessors.fromApplication(context, WidgetCatalogDependencies::class.java)
     val router = dependencies.router()
     val registry = router.registry
@@ -53,7 +62,7 @@ internal fun observeWidgetCatalog(context: Context): Flow<WidgetCatalog> {
             if (provider == null) return@flatMapLatest flowOf(WidgetCatalog())
             val revisions = (provider as? AccountRevisionCapability)?.accountRevision ?: flowOf(null)
             revisions.distinctUntilChanged().flatMapLatest { revision ->
-                flow {
+                val home = flow {
                     emit(WidgetCatalog())
                     val owner = SourceHomeCacheOwner(provider.id, provider.instanceId, provider.version, revision)
                     val feed = withTimeoutOrNull(8_000L) {
@@ -68,6 +77,33 @@ internal fun observeWidgetCatalog(context: Context): Flow<WidgetCatalog> {
                     }
                     val current = registry.provider(provider.id) === provider && revisions.first() == revision
                     if (current && feed != null) emit(feed.toWidgetCatalog())
+                }
+                fun cover(selection: UniversalWidgetSelection, load: suspend () -> String?): Flow<String?> =
+                    selections.map { selection in it }.distinctUntilChanged().flatMapLatest { selected ->
+                        if (!selected) flowOf(null) else calendarDates { java.time.ZoneId.systemDefault() }.map {
+                            val url = withTimeoutOrNull(8_000L) {
+                                try {
+                                    load()
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            }
+                            url?.takeIf { it.isNotBlank() && registry.provider(provider.id) === provider && revisions.first() == revision }
+                        }.onStart { emit(null) }
+                    }
+                val daily = cover(UniversalWidgetSelection.DAILY) {
+                    dependencies.onlineRepository().screen("widget-daily", provider.id)
+                        .dailyRecommendations().tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl
+                }
+                val favorites = cover(UniversalWidgetSelection.FAVORITES) {
+                    router.likedPlaylist(provider, revision)?.artworkUrl?.takeIf(String::isNotBlank)
+                        ?: router.library(provider.id, LibraryCollection.LIKED_TRACKS, PageRequest(limit = 8))
+                            .items.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl
+                }
+                combine(home, daily, favorites) { catalog, dailyUrl, favoritesUrl ->
+                    catalog.copy(daily = dailyUrl, favorites = favoritesUrl)
                 }
             }
         }

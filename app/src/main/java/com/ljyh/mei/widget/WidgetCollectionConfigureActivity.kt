@@ -1,7 +1,6 @@
 package com.ljyh.mei.widget
 
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -74,9 +73,9 @@ class WidgetCollectionConfigureActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, result)
         val manager = AppWidgetManager.getInstance(this)
         val provider = manager.getAppWidgetInfo(id)?.provider
-        val limit = when (provider) {
-            ComponentName(this, PinnedMusicWidget::class.java) -> 4
-            ComponentName(this, PinnedMusicLargeWidget::class.java) -> WidgetCollection.MAX_SELECTION
+        val limit = when (provider.widgetFamily(this)) {
+            WidgetFamily.PINS -> 4
+            WidgetFamily.PINS_LARGE -> WidgetCollection.MAX_SELECTION
             else -> {
                 finish()
                 return

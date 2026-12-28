@@ -58,14 +58,23 @@
         android:gravity="center_vertical"
         android:baselineAligned="false">
 
-        <ImageView
-            android:id="@+id/widget_artwork"
+        <FrameLayout
             android:layout_width="84.7dp"
             android:layout_height="84.7dp"
-            android:adjustViewBounds="false"
-            android:src="@drawable/widget_ncm_classic_disc"
-            android:scaleType="fitCenter"
-            android:importantForAccessibility="no" />
+            android:paddingVertical="4dp">
+
+            <ImageView
+                android:id="@+id/widget_artwork"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:adjustViewBounds="true"
+                android:background="@drawable/widget_ncm_feature_cover"
+                android:clipToOutline="true"
+                android:src="@drawable/widget_ncm_classic_disc"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

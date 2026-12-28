@@ -77,6 +77,7 @@ fun SettingScreen() {
                 SettingsEntry(stringResource(R.string.lyrics_settings), "quote.bubble") { Screen.LyricsSettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.settings_downloads), "arrow.down.circle") { Screen.DownloadSettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.storage_management), "internaldrive") { Screen.StorageManagement.navigate(navController) }
+                SettingsEntry(stringResource(R.string.settings_widgets), "widget.large") { Screen.Widgets.navigate(navController) }
             }
         }
         val extensionScreens = listOf(

@@ -1375,4 +1375,9 @@
     <plurals name="android_auto_track_count">
         <item quantity="other">%1$d 曲</item>
     </plurals>
+    <string name="settings_widgets">ウィジェット</string>
+    <string name="widget_ncm_recent_title">最近再生した曲 · NetEase</string>
+    <string name="widget_add_success">ウィジェットを追加しました</string>
+    <string name="widget_shortcut_permission_required">MeiloX にホーム画面のショートカット作成を許可し、この画面に戻ってください。</string>
+    <string name="widget_add_unavailable">追加できません。ホーム画面のウィジェット一覧から追加してください。</string>
 </resources>

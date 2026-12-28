@@ -1379,4 +1379,9 @@
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
     </plurals>
+    <string name="settings_widgets">Widgets</string>
+    <string name="widget_ncm_recent_title">Recent Plays · NetEase</string>
+    <string name="widget_add_success">Widget added</string>
+    <string name="widget_shortcut_permission_required">Allow MeiloX to create Home screen shortcuts, then return here.</string>
+    <string name="widget_add_unavailable">Unable to add this widget. Try the widget picker on your Home screen.</string>
 </resources>

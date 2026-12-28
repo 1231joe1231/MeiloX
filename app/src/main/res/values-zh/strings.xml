@@ -1372,4 +1372,9 @@
     <plurals name="android_auto_track_count">
         <item quantity="other">%1$d 首</item>
     </plurals>
+    <string name="settings_widgets">小组件</string>
+    <string name="widget_ncm_recent_title">最近播放 · 网易云音乐</string>
+    <string name="widget_add_success">已添加小组件</string>
+    <string name="widget_shortcut_permission_required">请允许 MeiloX 创建桌面快捷方式，然后返回此页。</string>
+    <string name="widget_add_unavailable">无法添加，请从桌面的小组件列表中添加。</string>
 </resources>

@@ -9,16 +9,18 @@
 
     <ImageView
         android:id="@+id/widget_artwork"
-        android:layout_width="103dp" android:layout_height="match_parent" android:layout_gravity="end"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxWidth="72dp" android:maxHeight="72dp" android:adjustViewBounds="true"
+        android:layout_gravity="center_vertical|end"
         android:background="@drawable/widget_ncm_feature_cover"
         android:clipToOutline="true"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
+        android:scaleType="fitCenter" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical" android:layout_marginEnd="110dp"
+        android:layout_gravity="center_vertical" android:layout_marginEnd="80dp"
         android:orientation="vertical">
 
         <TextView
