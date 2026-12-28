@@ -44,6 +44,16 @@ class PlayerSheetMotionTest {
         assertEquals(sideTop, inlineTop)
     }
 
+    @Test fun searchWidthInterpolatesBothEdgesThroughAnInterruptedReturn() {
+        val inline = 370 to 94
+        val frames = listOf(0f, .25f, .5f, .25f, 0f, 1f)
+        assertEquals(
+            listOf(370 to 94, 283 to 76, 195 to 57, 283 to 76, 370 to 94, 20 to 20),
+            frames.map { searchWidthInsets(inline, 20, it) },
+        )
+        assertEquals(58 to 58, searchWidthInsets(96 to 96, 20, .5f))
+    }
+
     @Test fun horizontalAccessoryKeepsItsGapsAsTheMainBarShrinks() {
         val tabWidth = mutableIntStateOf(320)
         val progress = mutableFloatStateOf(0f)

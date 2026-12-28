@@ -92,6 +92,9 @@ import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.theme.LocalAccentSeedColor
 import com.ljyh.mei.ui.theme.MusicTheme
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerAccessoryLayout
+import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerSearchWidth
+import com.ljyh.mei.ui.component.sheet.MiniPlayerSearchWidth
+import com.ljyh.mei.ui.component.sheet.searchWidthInsets
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeHint
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeMotion
 import com.ljyh.mei.ui.component.sheet.MiniPlayerChromeHint
@@ -112,14 +115,21 @@ internal val LocalMiniPlayerAppearance = staticCompositionLocalOf<Boolean?> { nu
 private fun Modifier.miniPlayerHorizontalPadding(
     compactProgress: State<Float>,
     accessoryLayout: MiniPlayerAccessoryLayout?,
+    searchWidth: MiniPlayerSearchWidth?,
 ): Modifier = layout { measurable, constraints ->
-    val (start, end) = if (accessoryLayout != null) {
-        accessoryLayout.horizontalInsets(this, constraints.maxWidth, compactProgress.value)
+    val searchProgress = searchWidth?.progress?.value ?: 0f
+    val originLayout = searchWidth?.inlineOrigin?.takeIf {
+        searchProgress > 0f && it.expandedTabWidth.intValue > 0
+    } ?: accessoryLayout
+    val origin = if (originLayout != null) {
+        originLayout.horizontalInsets(this, constraints.maxWidth, compactProgress.value)
     } else {
         val horizontalPadding = (BottomBarHorizontalPadding +
             (MiniPlayerInlineHorizontalPadding - BottomBarHorizontalPadding) * compactProgress.value).roundToPx()
         horizontalPadding to horizontalPadding
     }
+    val searchInset = searchWidth?.sideMargin?.invoke(this)?.roundToPx() ?: 0
+    val (start, end) = searchWidthInsets(origin, searchInset, searchProgress)
     val totalPadding = start + end
     if (accessoryLayout?.inline == true && totalPadding >= constraints.maxWidth) {
         return@layout layout(constraints.maxWidth, constraints.minHeight) {}
@@ -227,6 +237,7 @@ private fun MiniPlayerContent(
     val verticalProgress = chromeMotion?.verticalProgress ?: compactProgress
     val contentProgress = chromeMotion?.contentProgress ?: compactProgress
     val chromeHint = LocalMiniPlayerChromeHint.current
+    val searchWidth = LocalMiniPlayerSearchWidth.current
     val inline = accessoryLayout?.inline == true
     val sheetTransitioning by remember(sheet) {
         derivedStateOf { sheet?.isTransitioning == true }
@@ -257,7 +268,7 @@ private fun MiniPlayerContent(
             .compactMiniPlayerHeight(verticalProgress)
             // The inline row scales around the same viewport center as both nav controls.
             .miniPlayerChromeHint(chromeHint.takeIf { inline })
-            .miniPlayerHorizontalPadding(horizontalProgress, accessoryLayout)
+            .miniPlayerHorizontalPadding(horizontalProgress, accessoryLayout, searchWidth)
             .miniPlayerChromeHint(chromeHint.takeUnless { inline })
             .then(if (hasTrack) gestureModifier else Modifier)
             .testTag("MeiloXMiniPlayerSurface")

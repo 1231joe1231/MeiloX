@@ -163,6 +163,8 @@ import com.ljyh.mei.ui.navigation.MeiloXPageEntry
 import com.ljyh.mei.ui.navigation.MeiloXNavigationScaffold
 import com.ljyh.mei.ui.navigation.MeiloXBottomNavigationBar
 import com.ljyh.mei.ui.navigation.MeiloXSearchToolbar
+import com.ljyh.mei.ui.navigation.rememberMeiloXSearchProgress
+import com.ljyh.mei.ui.navigation.rememberMeiloXSearchSideMargin
 import com.ljyh.mei.ui.navigation.horizontalBottomBarDimensions
 import com.ljyh.mei.ui.navigation.searchToolbarSurfaceHeight
 import com.ljyh.mei.ui.navigation.rememberMeiloXNavigationScrollState
@@ -178,7 +180,9 @@ import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeHint
 import com.ljyh.mei.ui.component.sheet.MiniPlayerChromeHint
 import com.ljyh.mei.ui.component.sheet.MiniPlayerChromeMotion
 import com.ljyh.mei.ui.component.sheet.MiniPlayerAccessoryLayout
+import com.ljyh.mei.ui.component.sheet.MiniPlayerSearchWidth
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerAccessoryLayout
+import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerSearchWidth
 import com.ljyh.mei.ui.component.sheet.rememberMiniPlayerChromeMotion
 import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
 import androidx.navigation3.ui.NavDisplayTransitionEffects
@@ -294,7 +298,6 @@ import io.github.neoruaa.glasmio.ui.GlasmioSidebarSectionHeader
 import io.github.neoruaa.glasmio.ui.GlasmioSidebarToggleIcon
 import io.github.neoruaa.glasmio.ui.GlasmioSidebarSearchField
 import com.ljyh.mei.ui.navigation.LibraryPage
-import io.github.neoruaa.glasmio.core.IosPageHorizontalPadding
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.glass.GlassSurfaceStyle
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
@@ -951,6 +954,9 @@ class MainActivity : ComponentActivity() {
 
 
 
+                    val searchToolbarVisible = active && !(topBarMode && adaptiveNavigation.sidebarExpanded)
+                    val searchProgress = rememberMeiloXSearchProgress(searchToolbarVisible)
+                    val searchSideMargin = rememberMeiloXSearchSideMargin()
                     val searchBarFocusRequester = remember { FocusRequester() }
                     val searchToolbarResultsSpace = searchToolbarSurfaceHeight() + searchControlSpacing
                     // Keep the anchor stable while the navigation morphs. The mini player
@@ -1331,7 +1337,6 @@ class MainActivity : ComponentActivity() {
                     val selectedLibraryPage = sidebarLibraryPages.firstOrNull {
                         currentRoute == "${Screen.LibraryCategory.route}/${it.name}"
                     }
-                    val searchToolbarVisible = active && !(topBarMode && adaptiveNavigation.sidebarExpanded)
                     val landscapeTopSearchOverlay = topBarMode && searchToolbarVisible
                     val alternateVersionPicker = rememberTrackAlternateVersionPicker(sourceRouter.registry, sourcePreferences, database)
                     val currentPlayerSheet by rememberUpdatedState(playerBottomSheetState)
@@ -1512,6 +1517,9 @@ class MainActivity : ComponentActivity() {
                                             hint = miniPlayerHint,
                                             verticalTravel = miniPlayerVerticalTravel,
                                             accessoryLayout = accessoryLayout,
+                                            searchWidthProgress = searchProgress.takeUnless { topBarMode },
+                                            searchFromInline = supportsInlinePlayer && navigationPreferences != null,
+                                            searchSideMargin = searchSideMargin,
                                             searchVerticalOffset = searchMiniPlayerOffset,
                                             locatorEndMargin = {
                                                 playlistLocatorEndMargin(
@@ -1893,36 +1901,30 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-                        AnimatedVisibility(
-                            visible = searchToolbarVisible,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                            modifier = Modifier.align(if (topBarMode) Alignment.TopCenter else Alignment.BottomCenter),
-                        ) {
-                            CompositionLocalProvider(
-                                LocalGlassBackdrop provides bottomControlsBackdrop,
-                            ) {
-                                MeiloXSearchToolbar(
-                                    query = query,
-                                    onQueryChange = onQueryChange,
-                                    onSearch = onSearch,
-                                    onCancel = onSearchCancel,
-                                    cancelLabel = stringResource(R.string.cancel),
-                                    placeholder = stringResource(R.string.search_bar_search),
-                                    focusRequester = searchBarFocusRequester,
-                                    autoFocus = focusSearchOnEntry,
-                                    topAligned = topBarMode,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .then(if (topBarMode) Modifier
-                                            .padding(glasmioHorizontalContentPadding())
-                                            .padding(horizontal = IosPageHorizontalPadding)
-                                            .padding(windowsInsets.only(WindowInsetsSides.Top).asPaddingValues())
-                                            .padding(top = com.ljyh.mei.constants.LandscapeSearchTopPadding)
-                                        else Modifier.padding(horizontal = bottomNavigationHorizontalMargin)
-                                            .padding(searchToolbarBottomPadding)),
-                                )
-                            }
+                        CompositionLocalProvider(LocalGlassBackdrop provides bottomControlsBackdrop) {
+                            MeiloXSearchToolbar(
+                                visible = searchToolbarVisible,
+                                progress = searchProgress,
+                                sideMargin = searchSideMargin,
+                                query = query,
+                                onQueryChange = onQueryChange,
+                                onSearch = onSearch,
+                                onCancel = onSearchCancel,
+                                cancelLabel = stringResource(R.string.cancel),
+                                placeholder = stringResource(R.string.search_bar_search),
+                                focusRequester = searchBarFocusRequester,
+                                autoFocus = focusSearchOnEntry,
+                                topAligned = topBarMode,
+                                horizontal = horizontalBarActive,
+                                sourceBounds = adaptiveNavigation.tabBarBounds,
+                                modifier = Modifier
+                                    .align(if (topBarMode) Alignment.TopCenter else Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .then(if (topBarMode) Modifier
+                                        .padding(windowsInsets.only(WindowInsetsSides.Top).asPaddingValues())
+                                        .padding(top = com.ljyh.mei.constants.LandscapeSearchTopPadding)
+                                    else Modifier.padding(searchToolbarBottomPadding)),
+                            )
                         }
 
                         AnimatedVisibility(
@@ -2240,6 +2242,9 @@ private fun BoxScope.AnimatedMiniPlayerLayer(
     hint: MiniPlayerChromeHint,
     verticalTravel: Dp,
     accessoryLayout: MiniPlayerAccessoryLayout?,
+    searchWidthProgress: State<Float>?,
+    searchFromInline: Boolean,
+    searchSideMargin: Density.() -> Dp,
     searchVerticalOffset: () -> Dp,
     locatorEndMargin: () -> Dp,
     locatorBottomPadding: () -> Dp,
@@ -2291,6 +2296,11 @@ private fun BoxScope.AnimatedMiniPlayerLayer(
             LocalMiniPlayerChromeMotion provides motion,
             LocalMiniPlayerChromeHint provides hint,
             LocalMiniPlayerAccessoryLayout provides accessoryLayout,
+            LocalMiniPlayerSearchWidth provides searchWidthProgress?.let {
+                MiniPlayerSearchWidth(
+                    it, searchSideMargin, accessoryLayout?.takeIf { searchFromInline }?.copy(inline = true),
+                )
+            },
         ) {
             BottomSheetPlayer(
                 state = state,

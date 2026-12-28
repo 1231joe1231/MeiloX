@@ -193,3 +193,17 @@ internal fun rememberMiniPlayerChromeMotion(
     }
     return motion
 }
+
+internal data class MiniPlayerSearchWidth(
+    val progress: State<Float>,
+    val sideMargin: Density.() -> Dp,
+    val inlineOrigin: MiniPlayerAccessoryLayout?,
+)
+
+internal val LocalMiniPlayerSearchWidth = staticCompositionLocalOf<MiniPlayerSearchWidth?> { null }
+
+internal fun searchWidthInsets(origin: Pair<Int, Int>, searchInset: Int, progress: Float): Pair<Int, Int> {
+    val fraction = progress.coerceIn(0f, 1f)
+    return lerp(origin.first.toFloat(), searchInset.toFloat(), fraction).roundToInt() to
+        lerp(origin.second.toFloat(), searchInset.toFloat(), fraction).roundToInt()
+}
