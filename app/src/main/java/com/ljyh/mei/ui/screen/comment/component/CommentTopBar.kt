@@ -11,10 +11,12 @@ import com.ljyh.mei.R
 import com.ljyh.mei.data.model.api.CommentSortType
 import com.ljyh.mei.ui.navigation.meiloxHeaderAction
 import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.glass.GlasmioMenuAnchorState
 import io.github.neoruaa.glasmio.glass.rememberGlasmioMenuAnchorState
 import io.github.neoruaa.glasmio.scaffold.GlasmioHeaderAction
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioSheetButton
 
 /** The page owns the popup while its button participates in the shared navigation bar. */
 @Composable
@@ -25,13 +27,40 @@ fun CommentSortAction(
     var expanded by remember { mutableStateOf(false) }
     val anchor = rememberGlasmioMenuAnchorState()
     val label = commentSortLabel(sortType)
+    CommentSortMenu(sortType, onSortTypeChange, expanded, { expanded = it }, menuAnchor = anchor)
+    return meiloxHeaderAction(
+        key = "sort",
+        contentDescription = label,
+        onClick = { expanded = true },
+        visualKey = sortType,
+        menuAnchor = anchor,
+    ) { Text(label, color = LocalGlassColors.current.accent) }
+}
+
+@Composable
+internal fun CommentSheetSortButton(sortType: CommentSortType, onSortTypeChange: (CommentSortType) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    CommentSortMenu(sortType, onSortTypeChange, expanded, { expanded = it }) { onClick ->
+        GlasmioSheetButton(onClick = onClick) { Text(commentSortLabel(sortType)) }
+    }
+}
+
+@Composable
+private fun CommentSortMenu(
+    sortType: CommentSortType,
+    onSortTypeChange: (CommentSortType) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    menuAnchor: GlasmioMenuAnchorState? = null,
+    anchor: @Composable (() -> Unit) -> Unit = {},
+) {
     GlasmioMenu(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = onExpandedChange,
         itemCount = CommentSortType.entries.size,
-        menuAnchorState = anchor,
-        externalAnchorBounds = anchor.liveBounds,
-        anchor = {},
+        menuAnchorState = menuAnchor,
+        externalAnchorBounds = menuAnchor?.liveBounds,
+        anchor = anchor,
     ) { childBackdrop, close ->
         CommentSortType.entries.forEach { type ->
             GlasmioMenuItem(
@@ -45,13 +74,6 @@ fun CommentSortAction(
             )
         }
     }
-    return meiloxHeaderAction(
-        key = "sort",
-        contentDescription = label,
-        onClick = { expanded = true },
-        visualKey = sortType,
-        menuAnchor = anchor,
-    ) { Text(label, color = LocalGlassColors.current.accent) }
 }
 
 @Composable

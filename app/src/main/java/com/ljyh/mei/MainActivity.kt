@@ -25,8 +25,6 @@ import androidx.activity.viewModels
 import io.github.neoruaa.glasmio.glass.render.configureGlassDynamicRange
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
@@ -72,6 +70,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -171,7 +170,6 @@ import com.ljyh.mei.ui.navigation.bottomChromeReservation
 import com.ljyh.mei.ui.navigation.playlistLocatorEndMargin
 import com.ljyh.mei.ui.navigation.allowsBottomNavigation
 import com.ljyh.mei.ui.navigation.navigationRoute
-import com.ljyh.mei.ui.component.sheet.playerSheetSpring
 import com.ljyh.mei.ui.navigation.navigationTab
 import com.ljyh.mei.ui.navigation.usesTabMotion
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeMotion
@@ -315,6 +313,8 @@ import io.github.neoruaa.glasmio.glass.rememberSharedGlassBackdrop
 import com.ljyh.mei.ui.screen.Index
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.screen.account.NeteaseLegacyWebSessionNotice
+import com.ljyh.mei.ui.screen.comment.LocalOpenSongComments
+import com.ljyh.mei.ui.screen.comment.SongCommentSheet
 import com.ljyh.mei.ui.screen.navigationEntry
 import com.ljyh.mei.ui.screen.search.SearchScreen
 import com.ljyh.mei.ui.screen.playlist.component.LocalPlaylistLocateHost
@@ -839,6 +839,10 @@ class MainActivity : ComponentActivity() {
                     val bottomSystemInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                     val currentEntry = navController.currentEntry
                     val currentRoute = currentEntry?.route
+                    var songComments by remember(navController) { mutableStateOf<Pair<MeiRoute, TrackRef>?>(null) }
+                    val openSongComments: (TrackRef) -> Unit = remember(navController) {
+                        { track -> navController.currentEntry?.let { songComments = it to track } }
+                    }
                     val handlesKeyboardInsets = active || currentRoute == Screen.Search.route ||
                         currentRoute?.startsWith("${Screen.PrivateConversation.route}/") == true ||
                         currentRoute?.startsWith("${Screen.Comment.route}/") == true
@@ -1272,11 +1276,7 @@ class MainActivity : ComponentActivity() {
                                         if ((mediaId == null || mediaId == item.mediaId) && ref != null &&
                                             MoreAction.COMMENT.availableFor(track, provider)
                                         ) {
-                                            playerBottomSheetState.collapseSoft()
-                                            Screen.Comment.navigate(navController) {
-                                                addPath(Uri.encode(ref.trackId))
-                                                addQuery("providerId", Uri.encode(ref.providerId))
-                                            }
+                                            openSongComments(ref)
                                         }
                                     } else {
                                         selectionToolbar.content.value = null
@@ -1422,6 +1422,7 @@ class MainActivity : ComponentActivity() {
                         LocalPlayerAwareWindowInsets provides pageWindowInsets,
                         LocalUserData provides userData,
                         LocalTrackAlternateVersionPicker provides alternateVersionPicker,
+                        LocalOpenSongComments provides openSongComments,
                     ) {
                     GlasmioAdaptiveNavigationScaffold(
                         state = adaptiveNavigation,
@@ -1637,14 +1638,6 @@ class MainActivity : ComponentActivity() {
                                             ) {
                                                 // Retained entries must observe preferences loaded after recreation.
                                                 val entryNavigationItems = currentNavigationItems.value
-                                                if (meiRoute.route.isPlayerComments()) {
-                                                    // Reveal the composed comment page with the player's own motion.
-                                                    LaunchedEffect(meiRoute) {
-                                                        if (navController.currentEntry == meiRoute && playerBottomSheetState.isExpanded) {
-                                                            playerBottomSheetState.collapse(playerSheetSpring())
-                                                        }
-                                                    }
-                                                }
                                                 val currentWindowInsets = windowsInsetsState.value
                                                 val entryWindowInsets = if (LocalGlasmioHorizontalSafeAreaEnabled.current) currentWindowInsets
                                                     else currentWindowInsets.only(WindowInsetsSides.Vertical)
@@ -1811,10 +1804,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val navTransitionSpec = remember(navigationLayoutDirection, density.density) {
                                             { scope: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation3.scene.Scene<NavKey>> ->
-                                                val target = (scope.targetState.entries.last().contentKey as String).navigationRoute()
-                                                if (target.isPlayerComments()) {
-                                                    EnterTransition.None togetherWith ExitTransition.None
-                                                } else if (scope.usesTabMotion()) {
+                                                if (scope.usesTabMotion()) {
                                                     scope.homeAlphaTransition()
                                                 } else {
                                                     iosTransitionSpec<NavKey>(navigationLayoutDirection, density.density).invoke(scope)
@@ -2019,6 +2009,23 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         com.ljyh.mei.ui.screen.source.SourcePlatformEffectHost(sourceEffects)
+                        songComments?.let { request ->
+                            val (presenter, track) = request
+                            if (presenter in navController.selectedStack) {
+                                key(request) {
+                                    SongCommentSheet(
+                                        track = track,
+                                        visible = currentEntry == presenter,
+                                        onDismiss = { songComments = null },
+                                        onSignIn = {
+                                            if (playerBottomSheetState.isContentVisible) playerBottomSheetState.collapseSoft()
+                                        },
+                                    )
+                                }
+                            } else {
+                                LaunchedEffect(request) { songComments = null }
+                            }
+                        }
                         TrackAlternateVersionSheet(
                             alternateVersionPicker,
                             sourceFeatures,
@@ -2340,9 +2347,6 @@ private fun AnimatedBottomNavigationRow(
             .testTag("MeiloXBottomNavigationBounds"),
     )
 }
-
-private fun String.isPlayerComments(): Boolean =
-    startsWith("${Screen.Comment.route}/") && Uri.parse(this).getQueryParameter("fromPlayer") == "true"
 
 private fun playerAwareWindowInsetsForRoute(
     route: String,

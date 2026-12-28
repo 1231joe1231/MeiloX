@@ -1,6 +1,7 @@
 package com.ljyh.mei.ui.screen.comment
 
-import androidx.compose.foundation.background
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -56,6 +59,11 @@ import com.kyant.shapes.Capsule
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.R
 import com.ljyh.mei.data.network.Resource
+import com.ljyh.mei.data.model.api.CommentResourceType
+import com.ljyh.mei.source.api.TrackRef
+import com.ljyh.mei.ui.component.sheet.MeiloXBottomSheet
+import com.ljyh.mei.ui.component.sheet.rememberMeiloXSheetDismissal
+import com.ljyh.mei.ui.navigation.MeiNavEntryViewModelStoreOwner
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -77,14 +85,47 @@ import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.ui.screen.comment.component.CommentItem
 import com.ljyh.mei.ui.screen.comment.component.CommentSortAction
+import com.ljyh.mei.ui.screen.comment.component.CommentSheetSortButton
+import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
+import io.github.neoruaa.glasmio.ui.GlasmioSheetToolbarButton
+import io.github.neoruaa.glasmio.ui.LocalGlasmioSheetContentPadding
+
+internal val LocalOpenSongComments = staticCompositionLocalOf<(TrackRef) -> Unit> {
+    error("No song comment sheet host provided")
+}
 
 @Composable
-internal fun CommentScreen(target: CommentTarget, viewModel: CommentViewModel = hiltViewModel()) {
+internal fun SongCommentSheet(
+    track: TrackRef,
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    val activity = LocalActivity.current as ComponentActivity
+    val owner = remember(activity, track) {
+        MeiNavEntryViewModelStoreOwner(activity, "?providerId=${android.net.Uri.encode(track.providerId)}")
+    }
+    DisposableEffect(owner) { onDispose(owner::clear) }
+    CommentScreen(
+        target = CommentTarget(track.trackId, CommentResourceType.SONG),
+        viewModel = hiltViewModel(viewModelStoreOwner = owner),
+        sheetVisible = visible,
+        onDismissSheet = onDismiss,
+        onSheetSignIn = onSignIn,
+    )
+}
+
+@Composable
+internal fun CommentScreen(
+    target: CommentTarget,
+    viewModel: CommentViewModel = hiltViewModel(),
+    sheetVisible: Boolean = true,
+    onDismissSheet: (() -> Unit)? = null,
+    onSheetSignIn: (() -> Unit)? = null,
+) {
     val navController = LocalNavController.current
     val resources = LocalResources.current
     val density = LocalDensity.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
     val signedInUserId by viewModel.signedInUserId.collectAsState()
     val providerId by viewModel.providerId.collectAsState()
     val sortType by viewModel.sortType.collectAsState()
@@ -113,30 +154,12 @@ internal fun CommentScreen(target: CommentTarget, viewModel: CommentViewModel = 
             else (listState.firstVisibleItemScrollOffset / blurDistancePx).coerceIn(0f, 1f)
         }
     }
-    LaunchedEffect(target) { viewModel.openContext(target) }
-    LaunchedEffect(viewModel, resources) {
-        viewModel.events.collect { event ->
-            when (event) {
-                CommentEvent.Published -> {
-                    focusManager.clearFocus()
-                    keyboard?.hide()
-                    snackbar.showSnackbar(resources.getString(R.string.comment_published))
-                }
-                is CommentEvent.LikeFailed -> snackbar.showSnackbar(resources.getString(R.string.comment_action_failed, event.message))
-            }
-        }
+    LaunchedEffect(target, sheetVisible) {
+        if (sheetVisible) viewModel.openContext(target)
     }
-    LaunchedEffect(composer.replyTarget) {
-        if (composer.replyTarget != null) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
-    val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
-    val keyboardBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    val bottomPadding = maxOf(insets.calculateBottomPadding(), keyboardBottom)
     val signIn: () -> Unit = {
         val source = providerId
+        if (source != null) onSheetSignIn?.invoke()
         if (source == com.ljyh.mei.source.api.ProviderIds.NETEASE) {
             Screen.NeteaseLogin.navigate(navController) { addQuery("providerId", android.net.Uri.encode(source)) }
         } else if (source != null) {
@@ -144,75 +167,88 @@ internal fun CommentScreen(target: CommentTarget, viewModel: CommentViewModel = 
         }
     }
 
-    val sortAction = CommentSortAction(sortType, viewModel::setSortType)
-    Box(Modifier.fillMaxSize()) {
-        MeiloXPinnedPage(
-            title = if (total > 0) stringResource(R.string.comment_title_count, total) else stringResource(R.string.comment_title),
-            bottomPadding = bottomPadding + composerHeight + 16.dp,
-            scrollBarState = listState,
-            topBarBlurProgress = if (pagingItems.itemCount > 0) topBarBlurProgress else 0f,
-            onNavigateBack = { navController.popBackStack() },
-            actions = { listOf(sortAction) },
-            backgroundColor = background,
-        ) { paddingValues ->
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().layerBackdrop(backdrop).trackBackdropPosition(backdrop),
-                contentPadding = PaddingValues(
-                    top = paddingValues.calculateTopPadding() + 8.dp,
-                    bottom = paddingValues.calculateBottomPadding(),
-                ),
-            ) {
-                items(count = pagingItems.itemCount, key = { index -> pagingItems.peek(index)?.commentId ?: index }) { index ->
-                    val comment = pagingItems[index] ?: return@items
-                    val isExpanded = expandedCommentId == comment.commentId
-                    CommentItem(
-                        comment = comment,
-                        isExpanded = isExpanded,
-                        floorComments = if (isExpanded) floorComments else Resource.Loading,
-                        likes = likes,
-                        pendingLikes = pendingLikes,
-                        onToggleFloor = viewModel::toggleFloorComments,
-                        onRetryFloor = viewModel::retryFloorComments,
-                        onReply = { target -> if (signedInUserId == null) signIn() else viewModel.replyTo(target) },
-                        onLike = { id, liked, count ->
-                            if (signedInUserId == null) signIn() else viewModel.toggleLike(id, liked, count)
-                        },
-                    )
-                }
-                if (pagingItems.loadState.refresh is LoadState.Loading || pagingItems.loadState.append is LoadState.Loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            MeiloXProgressIndicator(size = 24.dp)
-                        }
-                    }
-                }
-                if (pagingItems.loadState.refresh is LoadState.Error || pagingItems.loadState.append is LoadState.Error) {
-                    item {
-                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.load_failed), color = MaterialTheme.colorScheme.error)
-                            GlasmioButton(
-                                onClick = pagingItems::retry,
-                                modifier = Modifier.padding(top = 8.dp),
-                                size = GlasmioButtonSize.Medium,
-                            ) { Text(stringResource(R.string.comment_retry)) }
-                        }
-                    }
-                } else if (pagingItems.loadState.refresh is LoadState.NotLoading && pagingItems.itemCount == 0) {
-                    item {
-                        Text(
-                            stringResource(R.string.comment_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        )
+    val title = if (total > 0) stringResource(R.string.comment_title_count, total)
+        else stringResource(R.string.comment_title)
+    val scrollBlur = if (pagingItems.itemCount > 0) topBarBlurProgress else 0f
+    val commentList: @Composable (PaddingValues) -> Unit = { paddingValues ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().layerBackdrop(backdrop).trackBackdropPosition(backdrop),
+            contentPadding = PaddingValues(
+                top = paddingValues.calculateTopPadding() + 8.dp,
+                bottom = paddingValues.calculateBottomPadding(),
+            ),
+        ) {
+            items(count = pagingItems.itemCount, key = { index -> pagingItems.peek(index)?.commentId ?: index }) { index ->
+                val comment = pagingItems[index] ?: return@items
+                val isExpanded = expandedCommentId == comment.commentId
+                CommentItem(
+                    comment = comment,
+                    isExpanded = isExpanded,
+                    floorComments = if (isExpanded) floorComments else Resource.Loading,
+                    likes = likes,
+                    pendingLikes = pendingLikes,
+                    onToggleFloor = viewModel::toggleFloorComments,
+                    onRetryFloor = viewModel::retryFloorComments,
+                    onReply = { target -> if (signedInUserId == null) signIn() else viewModel.replyTo(target) },
+                    onLike = { id, liked, count ->
+                        if (signedInUserId == null) signIn() else viewModel.toggleLike(id, liked, count)
+                    },
+                )
+            }
+            if (pagingItems.loadState.refresh is LoadState.Loading || pagingItems.loadState.append is LoadState.Loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        MeiloXProgressIndicator(size = 24.dp)
                     }
                 }
             }
+            if (pagingItems.loadState.refresh is LoadState.Error || pagingItems.loadState.append is LoadState.Error) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.load_failed), color = MaterialTheme.colorScheme.error)
+                        GlasmioButton(
+                            onClick = pagingItems::retry,
+                            modifier = Modifier.padding(top = 8.dp),
+                            size = GlasmioButtonSize.Medium,
+                        ) { Text(stringResource(R.string.comment_retry)) }
+                    }
+                }
+            } else if (pagingItems.loadState.refresh is LoadState.NotLoading && pagingItems.itemCount == 0) {
+                item {
+                    Text(
+                        stringResource(R.string.comment_empty),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    )
+                }
+            }
+        }
+    }
+    val commentComposer: @Composable (Modifier) -> Unit = { modifier ->
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+        LaunchedEffect(viewModel, resources) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    CommentEvent.Published -> {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                        snackbar.showSnackbar(resources.getString(R.string.comment_published))
+                    }
+                    is CommentEvent.LikeFailed -> snackbar.showSnackbar(resources.getString(R.string.comment_action_failed, event.message))
+                }
+            }
+        }
+        LaunchedEffect(composer.replyTarget, signedInUserId, sheetVisible) {
+            if (sheetVisible && signedInUserId != null && composer.replyTarget != null) {
+                focusRequester.requestFocus()
+                keyboard?.show()
+            }
         }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            modifier.fillMaxWidth()
                 .padding(glasmioHorizontalContentPadding(PaddingValues(horizontal = 20.dp)))
-                .padding(bottom = bottomPadding + 8.dp)
                 .onSizeChanged { composerHeight = with(density) { it.height.toDp() } },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -307,6 +343,62 @@ internal fun CommentScreen(target: CommentTarget, viewModel: CommentViewModel = 
                 Text(stringResource(R.string.comment_send_failed, message), color = MaterialTheme.colorScheme.error, style = IosTypography.caption, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).glasmioAdaptiveContent().padding(bottom = bottomPadding + composerHeight + 16.dp))
+    }
+
+    if (onDismissSheet != null) {
+        val dismissal = rememberMeiloXSheetDismissal(
+            onDismiss = onDismissSheet,
+            skipPartiallyExpanded = true,
+            visible = sheetVisible,
+        )
+        MeiloXBottomSheet(
+            onDismissRequest = dismissal::onDismissed,
+            sheetState = dismissal.state,
+            visible = sheetVisible,
+            title = title,
+            topBarBlurProgress = scrollBlur,
+            topBar = {
+                GlasmioSheetTopToolbar(
+                    title = title,
+                    navigation = {
+                        GlasmioSheetToolbarButton(onClick = { dismissal.requestDismiss() }) {
+                            SfIcon(SfSymbol.Close, stringResource(R.string.cancel))
+                        }
+                    },
+                    actions = { CommentSheetSortButton(sortType, viewModel::setSortType) },
+                )
+            },
+        ) {
+            val padding = LocalGlasmioSheetContentPadding.current
+            val bottomPadding = padding.calculateBottomPadding()
+            Box(Modifier.fillMaxSize()) {
+                commentList(PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = bottomPadding + composerHeight + 16.dp,
+                ))
+                commentComposer(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding + 8.dp))
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = bottomPadding + composerHeight + 16.dp))
+            }
+        }
+    } else {
+        val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+        val keyboardBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+        val bottomPadding = maxOf(insets.calculateBottomPadding(), keyboardBottom)
+        val sortAction = CommentSortAction(sortType, viewModel::setSortType)
+        Box(Modifier.fillMaxSize()) {
+            MeiloXPinnedPage(
+                title = title,
+                bottomPadding = bottomPadding + composerHeight + 16.dp,
+                scrollBarState = listState,
+                topBarBlurProgress = scrollBlur,
+                onNavigateBack = { navController.popBackStack() },
+                actions = { listOf(sortAction) },
+                backgroundColor = background,
+            ) { padding -> commentList(padding) }
+            commentComposer(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding + 8.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).glasmioAdaptiveContent()
+                .padding(bottom = bottomPadding + composerHeight + 16.dp))
+        }
     }
 }

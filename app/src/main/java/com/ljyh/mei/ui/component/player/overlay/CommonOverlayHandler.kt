@@ -1,6 +1,7 @@
 package com.ljyh.mei.ui.component.player.overlay
 
 import com.ljyh.mei.ui.component.sheet.LocalPlayerSheet
+import com.ljyh.mei.ui.screen.comment.LocalOpenSongComments
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -78,18 +79,19 @@ fun CommonOverlayHandler(
     val navController = LocalNavController.current
     val currentNavController by rememberUpdatedState(navController)
     val currentCollapsePlayer by rememberUpdatedState(collapsePlayer)
+    val openSongComments by rememberUpdatedState(LocalOpenSongComments.current)
     DisposableEffect(overlayHandler, sheetState) {
         val openTrackDestination: (MoreAction, MediaMetadata) -> Unit = { action, metadata ->
-            val fromPlayer = action == MoreAction.COMMENT && sheetState?.isExpanded == true
-            val previousEntry = currentNavController.currentEntry
-            val destination = if (action == MoreAction.COMMENT) Screen.Comment else Screen.SongWiki
-            destination.navigate(currentNavController) {
-                addPath(android.net.Uri.encode(metadata.trackRef.trackId))
-                addQuery("providerId", android.net.Uri.encode(metadata.trackRef.providerId))
-                if (fromPlayer) addQuery("fromPlayer", "true")
-            }
             overlayHandler.dismiss()
-            if (!fromPlayer || currentNavController.currentEntry == previousEntry) currentCollapsePlayer()
+            if (action == MoreAction.COMMENT) {
+                openSongComments(metadata.trackRef)
+            } else {
+                Screen.SongWiki.navigate(currentNavController) {
+                    addPath(android.net.Uri.encode(metadata.trackRef.trackId))
+                    addQuery("providerId", android.net.Uri.encode(metadata.trackRef.providerId))
+                }
+                currentCollapsePlayer()
+            }
         }
         overlayHandler.onOpenTrackDestination = openTrackDestination
         onDispose {
