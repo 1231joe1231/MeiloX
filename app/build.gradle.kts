@@ -102,7 +102,7 @@ android {
     }
     defaultConfig {
         applicationId = providers.gradleProperty("mei.applicationId")
-            .orElse("com.neoruaa.meilox")
+            .orElse("com.neoruaa.meilox.mix")
             .get()
         minSdk = 31
         targetSdk = 37

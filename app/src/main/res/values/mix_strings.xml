@@ -1,0 +1,29 @@
+<resources>
+    <string name="mix_title">Mixed playlists</string>
+    <string name="mix_copy">Copy to mixed playlist</string>
+    <string name="mix_new">New playlist</string>
+    <string name="mix_rename">Rename</string>
+    <string name="mix_name">Playlist name</string>
+    <string name="mix_back">Back</string>
+    <string name="mix_ok">Confirm</string>
+    <string name="mix_export">Export backup</string>
+    <string name="mix_import">Import backup</string>
+    <string name="mix_saved">Saved</string>
+    <string name="mix_retry">Reload</string>
+    <string name="mix_play">Play all</string>
+    <string name="mix_shuffle">Shuffle</string>
+    <string name="mix_delete">Delete playlist</string>
+    <string name="mix_top">Move to top</string>
+    <string name="mix_up">Move up</string>
+    <string name="mix_down">Move down</string>
+    <string name="mix_remove">Remove from playlist</string>
+    <string name="mix_confirm">Remove this selection from your local mixes only?</string>
+    <string name="mix_merge">Merge the backup and keep the current songs and order?</string>
+    <string name="mix_empty">Open a source playlist, choose multiple selection in the menu, then tap +.</string>
+    <string name="mix_hint">Stored on this device. Export before uninstalling or switching phones. Playback requires access to each source.</string>
+    <string name="mix_pick">Choose a playlist or create one. The original stays unchanged.</string>
+    <string name="mix_copied">Copied %1$d, skipped %2$d duplicates</string>
+    <string name="mix_error">Could not finish. Check the file or reload.</string>
+    <string name="mix_liked">Copy liked songs</string>
+    <string name="mix_all">Select or clear all</string>
+</resources>

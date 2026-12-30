@@ -1,0 +1,29 @@
+<resources>
+    <string name="mix_title">混合歌单</string>
+    <string name="mix_copy">复制到混合歌单</string>
+    <string name="mix_new">新建歌单</string>
+    <string name="mix_rename">改名</string>
+    <string name="mix_name">歌单名称</string>
+    <string name="mix_back">返回</string>
+    <string name="mix_ok">确认</string>
+    <string name="mix_export">导出备份</string>
+    <string name="mix_import">合并备份</string>
+    <string name="mix_saved">已保存</string>
+    <string name="mix_retry">重新加载</string>
+    <string name="mix_play">播放全部</string>
+    <string name="mix_shuffle">随机播放</string>
+    <string name="mix_delete">删除歌单</string>
+    <string name="mix_top">移到顶部</string>
+    <string name="mix_up">上移</string>
+    <string name="mix_down">下移</string>
+    <string name="mix_remove">从歌单移除</string>
+    <string name="mix_confirm">确认移除选中的内容？只影响本机混合歌单。</string>
+    <string name="mix_merge">将备份合并到本机，保留现有歌曲和顺序？</string>
+    <string name="mix_empty">在音源歌单里点「…」选「多选」，选好歌曲后点「＋」。</string>
+    <string name="mix_hint">只保存在本机。换机或卸载前请导出备份。播放需要对应音源的权限。</string>
+    <string name="mix_pick">选择目标歌单或新建一个。原歌单不会改变。</string>
+    <string name="mix_copied">已复制 %1$d 首，跳过 %2$d 首重复歌曲</string>
+    <string name="mix_error">操作失败，请检查文件或重新加载</string>
+    <string name="mix_liked">多选复制喜欢的歌</string>
+    <string name="mix_all">全选或取消全选</string>
+</resources>

@@ -132,6 +132,39 @@ class PlaybackQueueIntegrationTest {
     }
 
     @Test
+    fun carMixedPlaylistKeepsSourceIdentityAndSelectionAcrossPages() {
+        withServiceQueue { context, binder, _ ->
+            check(context.packageName == "com.neoruaa.meilox.test")
+            val mix = com.ljyh.mei.mix.Mix("Car fixture", listOf("netease", "test-source", "another-source").map {
+                com.ljyh.mei.mix.MixTrack(it, "42", "Test " + it, listOf("Fixture"))
+            })
+            val connection = onMain {
+                MediaBrowser.Builder(context, SessionToken(context, ComponentName(context, MusicService::class.java))).buildAsync()
+            }
+            try {
+                runBlocking { com.ljyh.mei.mix.MixStore.edit(context) { it.copy(lists = it.lists + mix) } }
+                val browser = connection.get(10, TimeUnit.SECONDS)
+                fun children(parent: String, page: Int = 0, size: Int = 100) =
+                    onMain { browser.getChildren(parent, page, size, null) }.get(10, TimeUnit.SECONDS).value!!
+                assertTrue(children(AndroidAutoLibrary.LIBRARY).any { it.mediaId == AndroidAutoLibrary.MIXES })
+                val folder = children(AndroidAutoLibrary.MIXES).first { it.mediaId == AndroidAutoLibrary.MIX_PREFIX + mix.id }
+                val songs = children(folder.mediaId, 0, 2) + children(folder.mediaId, 1, 2)
+                val ids = mix.tracks.map { TrackRefCodec.mediaId(it.ref) }
+                assertEquals(ids, songs.map { AndroidAutoLibrary.parseTrackMediaId(it.mediaId).second })
+                onMain { browser.setMediaItem(MediaItem.Builder().setMediaId(songs[1].mediaId).build()) }
+                val player = binder.service.player
+                await("mixed queue from car selection") {
+                    player.mediaItemCount == 3 && player.currentMediaItemIndex == 1 &&
+                        ids.indices.all { player.getMediaItemAt(it).mediaId == ids[it] }
+                }
+            } finally {
+                onMain { MediaBrowser.releaseFuture(connection) }
+                runBlocking { com.ljyh.mei.mix.MixStore.edit(context) { it.copy(lists = it.lists - mix) } }
+            }
+        }
+    }
+
+    @Test
     fun carBrowserResolvesFoldersTracksSearchAndQueueSelection() {
         withServiceQueue { context, binder, items ->
             val preferences = binder.service.sourcePreferences

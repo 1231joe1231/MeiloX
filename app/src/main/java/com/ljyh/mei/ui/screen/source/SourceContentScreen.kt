@@ -426,7 +426,16 @@ fun SourceContentScreen(ref: ContentRef, viewModel: SourceContentViewModel = hil
                 }
             }
         }
+        var copying by remember(ownerKey) { mutableStateOf<List<Track>?>(null) }
+        copying?.let { songs ->
+            com.ljyh.mei.mix.MixScreen(songs, onCopied = selection::finish) { copying = null }
+        }
         DetailSelectionToolbar(selection,
+            onCopy = { ids ->
+                val generation = selection.generation
+                val songs = viewModel.selectedDetailTracks(ref, ids).tracks
+                if (selection.active && generation == selection.generation) copying = songs
+            },
             onSelectAll = {
                 val selectedQuery = query
                 sourceDetailMatches(viewModel.detailTracks(ref).tracks, selectedQuery)
@@ -1214,7 +1223,25 @@ private fun SourcePlaylistPicker(
     val onAdded: () -> Unit = if (dismissal != null) {
         { dismissal.requestDismiss() }
     } else onDismiss
+    var copyTrack by remember(track) { mutableStateOf<Track?>(null) }
+    val copyScope = rememberCoroutineScope()
+    val copyContext = LocalContext.current
+    copyTrack?.let { song ->
+        com.ljyh.mei.mix.MixScreen(listOf(song), onCopied = onAdded) { copyTrack = null }
+    }
     val rows: LazyListScope.() -> Unit = {
+        item("mix-copy") {
+            GlasmioListRow(stringResource(R.string.mix_copy), systemName = "music.note.list",
+                showTopSeparator = false, onClick = {
+                    copyScope.launch {
+                        try { copyTrack = viewModel.trackForMix(track) }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) {
+                            android.widget.Toast.makeText(copyContext, R.string.load_failed, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                })
+        }
         if (canCreate) item("create-playlist") {
             GlasmioGroupedList(Modifier.padding(top = if (asSheet) 0.dp else 10.dp,
                 bottom = if (asSheet) SheetCardGroupSpacing else 24.dp)) {

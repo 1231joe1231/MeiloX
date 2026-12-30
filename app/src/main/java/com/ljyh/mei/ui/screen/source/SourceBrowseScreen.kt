@@ -818,6 +818,7 @@ fun SourceLibraryScreen(
             onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }), actions = { listOfNotNull(
                 sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, selectProvider),
                 if (isNavigationTab) globalProfileHeaderAction() else null) }) {
+            item("mix-entry") { com.ljyh.mei.mix.MixEntry() }
             categories.forEachIndexed { index, pageItem ->
                 val followedArtists = pageItem == LibraryPage.Artists
                 item(if (followedArtists) "source-library-artists" else "source-library-category:${pageItem.name}") {
@@ -862,6 +863,7 @@ fun SourceLibraryScreen(
                 sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId,
                     choices.map { it.id to it.displayName }, selectProvider),
                 if (isNavigationTab) globalProfileHeaderAction() else null) }) {
+            item("mix-entry") { com.ljyh.mei.mix.MixEntry() }
             if (category == null) item("signed-out-downloads") {
                 GlasmioGroupedList {
                     GlasmioListRow(title = stringResource(R.string.app_tab_library_downloads),
@@ -937,6 +939,8 @@ fun SourceLibraryScreen(
         filtered.mapNotNull { (it as? SourceItem.TrackItem)?.track }
     }
     val trackFavorites = if (page == LibraryPage.Songs) viewModel.trackFavorites.state.collectAsStateWithLifecycle().value else null
+    var copyingLiked by remember(selectedId, page, ownState.accountRevision) { mutableStateOf(false) }
+    if (copyingLiked) com.ljyh.mei.mix.LikedCopy({ viewModel.likedForMix(query.text.trim()) }) { copyingLiked = false }
     val currentFilteredTracks = rememberUpdatedState(filteredTracks)
     val playingMetadata = player?.mediaMetadata?.collectAsStateWithLifecycle()
     val playingTrack = remember(playingMetadata) {
@@ -1072,6 +1076,9 @@ fun SourceLibraryScreen(
                     if (category == null) item("source-library-pages") { GlasmioSegmentedControl(
                         items = pages.map { it to stringResource(it.titleRes) }, selected = page, onSelected = openPage,
                         positionAnimation = tabPosition, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) }
+                    if (category == null || page == LibraryPage.Playlists) item("mix-entry") {
+                        GlasmioGroupedList(Modifier.padding(bottom = 12.dp)) { com.ljyh.mei.mix.MixEntry() }
+                    }
                     if (page == LibraryPage.Playlists) item("source-library-filter") { GlasmioSegmentedControl(
                         items = listOf("all" to stringResource(R.string.library_filter_all), "created" to stringResource(R.string.library_filter_created), "saved" to stringResource(R.string.library_filter_subscribed)),
                         selected = playlistFilter, onSelected = { playlistFilter = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) }
@@ -1087,6 +1094,10 @@ fun SourceLibraryScreen(
                                     })
                             }
                         }
+                    }
+                    if (page == LibraryPage.Songs && filteredTracks.isNotEmpty()) item("mix-liked") {
+                        GlasmioListRow(title = stringResource(R.string.mix_liked), systemName = "checklist",
+                            showTopSeparator = false, onClick = { copyingLiked = true })
                     }
                     val canPlay = filteredTracks.isNotEmpty()
                     val loadingSongs = combined.loading && query.text.isBlank() && combined.error == null

@@ -1,0 +1,29 @@
+<resources>
+    <string name="mix_title">混合歌單</string>
+    <string name="mix_copy">複製到混合歌單</string>
+    <string name="mix_new">新增歌單</string>
+    <string name="mix_rename">重新命名</string>
+    <string name="mix_name">歌單名稱</string>
+    <string name="mix_back">返回</string>
+    <string name="mix_ok">確認</string>
+    <string name="mix_export">匯出備份</string>
+    <string name="mix_import">合併備份</string>
+    <string name="mix_saved">已儲存</string>
+    <string name="mix_retry">重新載入</string>
+    <string name="mix_play">播放全部</string>
+    <string name="mix_shuffle">隨機播放</string>
+    <string name="mix_delete">刪除歌單</string>
+    <string name="mix_top">移到頂端</string>
+    <string name="mix_up">上移</string>
+    <string name="mix_down">下移</string>
+    <string name="mix_remove">從歌單移除</string>
+    <string name="mix_confirm">確認移除所選內容？只影響本機混合歌單。</string>
+    <string name="mix_merge">將備份合併至本機，保留現有歌曲和順序？</string>
+    <string name="mix_empty">在音源歌單中點「…」選「多選」，選好歌曲後點「＋」。</string>
+    <string name="mix_hint">僅儲存在本機。換機或解除安裝前請匯出備份。播放需要對應音源的權限。</string>
+    <string name="mix_pick">選擇歌單或新增一個。原歌單不會改變。</string>
+    <string name="mix_copied">已複製 %1$d 首，略過 %2$d 首重複歌曲</string>
+    <string name="mix_error">操作失敗，請檢查檔案或重新載入</string>
+    <string name="mix_liked">多選複製喜歡的歌</string>
+    <string name="mix_all">全選或取消全選</string>
+</resources>

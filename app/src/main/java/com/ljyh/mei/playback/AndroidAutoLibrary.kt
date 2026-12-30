@@ -236,6 +236,7 @@ internal class AndroidAutoLibrary(
     }
 
     private suspend fun loadChildrenCached(parentId: String): List<MediaItem> {
+        if (parentId == MIXES || parentId.startsWith(MIX_PREFIX)) return loadChildren(parentId)
         childrenCache.get(parentId)?.let { return it }
         return loadChildren(parentId)
     }
@@ -252,6 +253,13 @@ internal class AndroidAutoLibrary(
             }
             parentId == HOME -> homeChildren()
             parentId == EXPLORE -> exploreChildren()
+            parentId == MIXES -> com.ljyh.mei.mix.MixStore.read(context).lists.map { mix ->
+                browsableItem(MIX_PREFIX + mix.id, mix.name, mix.tracks.size.toString(),
+                    mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST)
+            }.ifEmpty { listOf(emptyItem()) }
+            parentId.startsWith(MIX_PREFIX) -> com.ljyh.mei.mix.MixStore.read(context).lists
+                .find { it.id == parentId.removePrefix(MIX_PREFIX) }?.tracks.orEmpty()
+                .map { trackBrowseItem(parentId, it.track()) }.ifEmpty { listOf(emptyItem()) }
             parentId == LIBRARY -> libraryFlatChildren()
             parentId == HISTORY -> recentTracks(parentId = HISTORY)
             parentId == LIB_SONGS -> likedTracks(parentId = LIB_SONGS, providerId = null)
@@ -465,6 +473,9 @@ internal class AndroidAutoLibrary(
         val out = ArrayList<MediaItem>()
         val providerId = activeBrowseProviderId()
         val shortcutsGroup = context.getString(R.string.app_tab_library)
+        out += browsableItem(MIXES, context.getString(R.string.mix_title),
+            mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
+            extras = Bundle().apply { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, shortcutsGroup) })
 
         val provider = providerId?.let(sourceRouter.registry::provider)
         val hasLibrary = provider != null && SourceCapability.LIBRARY in provider.capabilities
@@ -650,6 +661,9 @@ internal class AndroidAutoLibrary(
     ): MediaItem {
         val songId = TrackRefCodec.mediaId(meta.trackRef)
         val artistText = meta.artists.joinToString(" / ") { it.name }
+        val subtitle = if (parentId.startsWith(MIX_PREFIX)) {
+            com.ljyh.mei.mix.mixSourceName(context, meta.trackRef.providerId) + " · " + artistText
+        } else artistText
         val extras = Bundle().apply {
             if (!groupTitle.isNullOrBlank()) {
                 putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, groupTitle)
@@ -663,7 +677,7 @@ internal class AndroidAutoLibrary(
                 MediaMetadata.Builder()
                     .setTitle(meta.title)
                     .setArtist(artistText)
-                    .setSubtitle(artistText)
+                    .setSubtitle(subtitle)
                     .setAlbumTitle(meta.album.title)
                     .setIsBrowsable(false)
                     .setIsPlayable(true)
@@ -676,6 +690,12 @@ internal class AndroidAutoLibrary(
     }
 
     private suspend fun resolveItem(mediaId: String): MediaItem? {
+        if (mediaId == MIXES) return browsableItem(MIXES, context.getString(R.string.mix_title),
+            mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
+        if (mediaId.startsWith(MIX_PREFIX)) {
+            val folder = parseTrackMediaId(mediaId).first ?: MIXES
+            return loadChildren(folder).firstOrNull { it.mediaId == mediaId }
+        }
         if (mediaId == ROOT) {
             return browsableItem(ROOT, context.getString(R.string.app_name))
         }
@@ -809,6 +829,8 @@ internal class AndroidAutoLibrary(
         const val HISTORY = "aa_history"
         const val LIB_SONGS = "aa_lib_songs"
         const val LIB_SONGS_PREFIX = "aa_lib_songs:"
+        const val MIXES = "aa_mixes"
+        const val MIX_PREFIX = "aa_mix_"
         const val LIB_DOWNLOADS = "aa_lib_downloads"
         const val EXPLORE_CAT_PREFIX = "aa_explore_cat:"
         const val PLAYLIST_PREFIX = "aa_playlist:"

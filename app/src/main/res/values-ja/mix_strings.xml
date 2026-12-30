@@ -1,0 +1,29 @@
+<resources>
+    <string name="mix_title">ミックスプレイリスト</string>
+    <string name="mix_copy">ミックスにコピー</string>
+    <string name="mix_new">新規作成</string>
+    <string name="mix_rename">名前を変更</string>
+    <string name="mix_name">プレイリスト名</string>
+    <string name="mix_back">戻る</string>
+    <string name="mix_ok">確認</string>
+    <string name="mix_export">書き出す</string>
+    <string name="mix_import">読み込む</string>
+    <string name="mix_saved">保存しました</string>
+    <string name="mix_retry">再読み込み</string>
+    <string name="mix_play">すべて再生</string>
+    <string name="mix_shuffle">シャッフル</string>
+    <string name="mix_delete">削除</string>
+    <string name="mix_top">先頭へ</string>
+    <string name="mix_up">上へ</string>
+    <string name="mix_down">下へ</string>
+    <string name="mix_remove">リストから削除</string>
+    <string name="mix_confirm">この端末のミックスから削除しますか？</string>
+    <string name="mix_merge">今の曲と順番を残してバックアップを統合しますか？</string>
+    <string name="mix_empty">各音源のプレイリストで複数選択し、＋をタップしてください。</string>
+    <string name="mix_hint">端末内に保存されます。機種変更や削除の前に書き出してください。再生には各音源の権限が必要です。</string>
+    <string name="mix_pick">コピー先を選ぶか新規作成してください。元のリストは変更されません。</string>
+    <string name="mix_copied">%1$d 曲コピー、重複 %2$d 曲をスキップ</string>
+    <string name="mix_error">ファイルを確認するか再読み込みしてください</string>
+    <string name="mix_liked">お気に入りを選択</string>
+    <string name="mix_all">すべて選択・解除</string>
+</resources>

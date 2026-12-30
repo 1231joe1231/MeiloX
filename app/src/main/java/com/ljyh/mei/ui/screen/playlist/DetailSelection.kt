@@ -42,10 +42,12 @@ fun DetailSelectionToolbar(
     selection: DetailSelection,
     onSelectAll: suspend () -> Set<String>,
     onDownload: () -> Unit,
+    onCopy: (suspend (Set<String>) -> Unit)? = null,
 ) {
     val toolbar = LocalSelectionToolbar.current
     val selectAll by rememberUpdatedState(onSelectAll)
     val download by rememberUpdatedState(onDownload)
+    val copy by rememberUpdatedState(onCopy)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var preparing by remember { mutableStateOf(false) }
@@ -74,6 +76,22 @@ fun DetailSelectionToolbar(
                     },
                 ) {
                     SfIcon("checkmark.circle", stringResource(R.string.album_select_all), tint = LocalGlassColors.current.accent)
+                }
+                if (copy != null) GlasmioIconButton(
+                    style = GlassSurfaceStyle.Navigation,
+                    enabled = selection.ids.isNotEmpty() && !preparing,
+                    onClick = {
+                        val ids = selection.ids
+                        scope.launch {
+                            preparing = true
+                            try { copy?.invoke(ids) }
+                            catch (e: CancellationException) { throw e }
+                            catch (_: Exception) { Toast.makeText(context, R.string.load_failed, Toast.LENGTH_SHORT).show() }
+                            finally { preparing = false }
+                        }
+                    },
+                ) {
+                    SfIcon("plus.circle", stringResource(R.string.mix_copy), tint = LocalGlassColors.current.accent)
                 }
                 GlasmioIconButton(
                     style = GlassSurfaceStyle.Navigation,

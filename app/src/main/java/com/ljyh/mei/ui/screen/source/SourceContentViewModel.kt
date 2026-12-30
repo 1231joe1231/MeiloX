@@ -1386,6 +1386,30 @@ class SourceContentViewModel internal constructor(
         if (request.value != SourceContentRequest.Detail(ref) || action !in displayed.playlistEditActions(ref, owner)) return
         mutate(ref.providerId, { _: Unit -> onSuccess() }, owner, displayed.accountRevision, action = edit)
     }
+    internal suspend fun likedForMix(query: String): List<Track> {
+        val current = state.value
+        val source = current.providerId
+        val owner = requireNotNull(displayedProvider)
+        val token = generation
+        check((displayedRequest as? SourceContentRequest.Library)?.collection == LibraryCollection.LIKED_TRACKS)
+        val songs = linkedMapOf<TrackRef, Track>()
+        val cursors = mutableSetOf<String>()
+        var offset = 0
+        var cursor: String? = null
+        do {
+            val page = router.library(source, LibraryCollection.LIKED_TRACKS, PageRequest(offset, 100, cursor))
+            check(generation == token && sameOwner(owner, current) && current.accountRevision == state.value.accountRevision)
+            val before = songs.size
+            page.items.filterIsInstance<SourceItem.TrackItem>().forEach { songs.putIfAbsent(it.track.ref, it.track) }
+            offset += page.items.size
+            cursor = page.nextCursor
+            if (page.hasMore) check(songs.size > before && (cursor == null || cursors.add(cursor)))
+        } while (page.hasMore)
+        return songs.values.filter { query.isBlank() || it.matchesLibraryQuery(query) }
+    }
+
+    internal suspend fun trackForMix(ref: TrackRef) = requireNotNull(router.getTrack(ref)).also { require(it.ref == ref) }
+
     internal fun addTrackToPlaylist(ref: PlaylistRef, track: TrackRef, onAdded: () -> Unit) {
         val requested = request.value as? SourceContentRequest.Library ?: return
         val provider = displayedProvider ?: return
